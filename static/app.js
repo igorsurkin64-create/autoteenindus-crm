@@ -41,6 +41,7 @@ function getQuickWorks() {
 const state = {
   today: "",
   settings: {},
+  theme: localStorage.getItem("sto_theme") || "dark",
   operator: sessionStorage.getItem("sto_operator") || "worker",
   ordersView: "active",
   ordersDate: "",
@@ -161,6 +162,14 @@ function openModal(id) {
 
 function closeModal(id) {
   $(`#${id}`).hidden = true;
+}
+
+function applyTheme() {
+  document.documentElement.setAttribute("data-theme", state.theme);
+  const btn = $("#btnThemeToggle");
+  if (btn) {
+    btn.textContent = state.theme === "light" ? "🌙" : "☀️";
+  }
 }
 
 function applyOperatorMode() {
@@ -1090,6 +1099,13 @@ async function refreshAll() {
 }
 
 function bindEvents() {
+  // Theme toggle
+  $("#btnThemeToggle").addEventListener("click", () => {
+    state.theme = state.theme === "light" ? "dark" : "light";
+    localStorage.setItem("sto_theme", state.theme);
+    applyTheme();
+  });
+
   // Operator switch
   $("#operatorToggle").addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-op]");
@@ -1555,6 +1571,7 @@ async function openCheckoutModal(orderId, isDebtSettlement = false) {
   openModal("checkoutModal");
 }
 
+applyTheme();
 bindEvents();
 loadBootstrap().catch((err) => {
   showToast(err.message);

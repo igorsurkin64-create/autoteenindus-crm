@@ -18,6 +18,74 @@
   --radius: 14px;
 }
 
+[data-theme="light"] {
+  --bg: #f1f5f9;
+  --bg-accent: radial-gradient(circle at 18% 0%, rgba(245, 158, 11, 0.10), transparent 45%),
+               radial-gradient(circle at 88% 8%, rgba(14, 165, 233, 0.08), transparent 40%);
+  --surface: #ffffff;
+  --surface-2: #e2e8f0;
+  --surface-hover: #f8fafc;
+  --border: #cbd5e1;
+  --text: #0f172a;
+  --muted: #475569;
+  --primary: #f59e0b;
+  --primary-hover: #d97706;
+  --primary-text: #0f172a;
+  --success: #16a34a;
+  --info: #0284c7;
+  --warning: #d97706;
+  --danger: #dc2626;
+}
+
+[data-theme="light"] .topbar {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="light"] .lift-card {
+  background: linear-gradient(125deg, rgba(245, 158, 11, 0.14) 0%, #ffffff 60%, rgba(14, 165, 233, 0.08) 100%);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .lift-live {
+  color: #b45309;
+}
+
+[data-theme="light"] .card {
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .pill-scheduled { background: #e2e8f0; color: #334155; }
+[data-theme="light"] .pill-on_lift { background: #fef3c7; color: #b45309; }
+[data-theme="light"] .pill-waiting_parts { background: #fee2e2; color: #b91c1c; }
+[data-theme="light"] .pill-ready { background: #dcfce7; color: #15803d; }
+[data-theme="light"] .pill-completed { background: #e0f2fe; color: #0369a1; }
+[data-theme="light"] .pill-worker { background: #e0f2fe; color: #0369a1; }
+[data-theme="light"] .pill-owner { background: #fef3c7; color: #b45309; }
+[data-theme="light"] .pill-to_order { background: #fee2e2; color: #b91c1c; }
+[data-theme="light"] .pill-ordered { background: #fef3c7; color: #b45309; }
+[data-theme="light"] .pill-arrived { background: #dcfce7; color: #15803d; }
+[data-theme="light"] .pill-installed { background: #e2e8f0; color: #334155; }
+
+[data-theme="light"] .alert-next-visit {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+[data-theme="light"] .chip-btn.active {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+[data-theme="light"] .toast {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+[data-theme="light"] .modal-backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
 * {
   box-sizing: border-box;
 }
