@@ -3,7 +3,10 @@ import json
 import mimetypes
 import socket
 import subprocess
+import sys
+import threading
 import uuid
+import webbrowser
 from datetime import date
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -36,8 +39,10 @@ from services import (
     update_work,
 )
 
-STATIC_DIR = Path(__file__).parent / "static"
-UPLOADS_DIR = Path(__file__).parent / "uploads"
+BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+DATA_DIR = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent
+STATIC_DIR = BUNDLE_DIR / "static"
+UPLOADS_DIR = DATA_DIR / "uploads"
 
 
 def get_local_ip() -> str:
@@ -349,15 +354,17 @@ def main() -> None:
     server = create_server("0.0.0.0", port, DEFAULT_DB_PATH)
     local_ip = get_local_ip()
     print("=" * 56)
-    print("  Учёт автосервиса запущен!")
-    print(f"  На этом ПК:       http://localhost:{port}")
-    print(f"  С телефона (Wi-Fi): http://{local_ip}:{port}")
-    print("  Для остановки нажмите Ctrl+C")
+    print("  Autoteenindus on käivitatud!")
+    print(f"  Selles arvutis:     http://localhost:{port}")
+    print(f"  Telefonist (Wi-Fi): http://{local_ip}:{port}")
+    print("  Sulgemiseks vajuta Ctrl+C või sulge see aken")
     print("=" * 56)
+    if getattr(sys, "frozen", False):
+        threading.Timer(0.8, lambda: webbrowser.open(f"http://localhost:{port}")).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nСервер остановлен.")
+        print("\nServer peatatud.")
     finally:
         server.server_close()
 

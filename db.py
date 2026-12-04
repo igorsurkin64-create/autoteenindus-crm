@@ -1,8 +1,10 @@
 import sqlite3
+import sys
 from pathlib import Path
 from typing import Any
 
-DEFAULT_DB_PATH = Path(__file__).parent / "autoservice.db"
+APP_DATA_DIR = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent
+DEFAULT_DB_PATH = APP_DATA_DIR / "autoservice.db"
 
 DEFAULT_SETTINGS = {
     "service_name": "Autoteenindus (1 tõstuk)",

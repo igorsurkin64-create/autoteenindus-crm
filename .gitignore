@@ -3,5 +3,8 @@ __pycache__/
 *.db
 autoservice.db
 uploads/
+build/
+dist/
+*.spec
 .vscode/
 .idea/
