@@ -2,6 +2,7 @@ import base64
 import json
 import mimetypes
 import socket
+import subprocess
 import uuid
 from datetime import date
 from http import HTTPStatus
@@ -220,6 +221,24 @@ class AppHandler(BaseHTTPRequestHandler):
                         if f.is_file():
                             f.unlink(missing_ok=True)
                 self._send_json({"ok": True})
+                return
+
+            if path == "/api/git-update":
+                proc = subprocess.run(
+                    ["git", "pull", "--ff-only"],
+                    cwd=str(Path(__file__).parent),
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                )
+                out = (proc.stdout or proc.stderr or "").strip()
+                if proc.returncode != 0:
+                    raise ValueError(f"Uuendamine ebaõnnestus: {out}")
+                if "Already up to date" in out:
+                    msg = "Kõik on juba uusim versioon!"
+                else:
+                    msg = "Programm uuendatud! Taaskäivita server (start.bat) või värskenda leht."
+                self._send_json({"ok": True, "message": msg, "output": out})
                 return
 
             self._send_error_json("Tundmatu API aadress", HTTPStatus.NOT_FOUND)

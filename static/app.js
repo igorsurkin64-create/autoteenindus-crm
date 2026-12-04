@@ -88,34 +88,16 @@ function showToast(msg) {
   }, 3200);
 }
 
-let useDemoFallback = false;
-
 async function api(url, options = {}) {
-  if (useDemoFallback && window.demoApi) {
-    return window.demoApi(url, options);
+  const res = await fetch(url, {
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    ...options,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Viga ${res.status}`);
   }
-  try {
-    const res = await fetch(url, {
-      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-      ...options,
-    });
-    const ct = res.headers.get("content-type") || "";
-    if ((res.status === 404 || res.status === 405 || !ct.includes("application/json")) && window.demoApi) {
-      useDemoFallback = true;
-      return window.demoApi(url, options);
-    }
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.error || `Viga ${res.status}`);
-    }
-    return data;
-  } catch (err) {
-    if (window.demoApi && (err instanceof TypeError || String(err).includes("Failed to fetch"))) {
-      useDemoFallback = true;
-      return window.demoApi(url, options);
-    }
-    throw err;
-  }
+  return data;
 }
 
 async function copyText(text) {
@@ -1298,6 +1280,12 @@ function bindEvents() {
     await api("/api/reset", { method: "POST", body: "{}" });
     showToast("Andmebaas puhastatud");
     await refreshAll();
+  });
+
+  $("#btnGitUpdate").addEventListener("click", async () => {
+    showToast("Kontrollime uuendusi GitHubist...");
+    const res = await api("/api/git-update", { method: "POST", body: "{}" });
+    showToast(res.message || "Uuendatud! Värskendage lehte (F5).");
   });
 
   $("#addQuickWorkForm").addEventListener("submit", async (e) => {

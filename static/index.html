@@ -180,7 +180,10 @@
             </label>
             <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
               <button type="submit" class="btn btn-primary">Salvesta seaded</button>
-              <button type="button" class="btn btn-danger btn-sm" id="btnResetDb">Puhasta testandmed</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnGitUpdate">↻ Uuenda programmi (GitHub)</button>
+                <button type="button" class="btn btn-danger btn-sm" id="btnResetDb">Puhasta testandmed</button>
+              </div>
             </div>
           </form>
 
@@ -373,7 +376,6 @@
   </div>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="/demo-store.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
