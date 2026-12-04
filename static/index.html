@@ -357,9 +357,12 @@
             <div id="checkoutGrandTotal" class="stat-val" style="color:var(--success);padding-top:4px;">0 €</div>
           </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-close="checkoutModal">Loobu</button>
-          <button type="submit" class="btn btn-primary btn-glow">Kinnita väljastamine</button>
+        <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCheckoutNotify">💬 Teavita (WA / Viber / TG)</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-secondary" data-close="checkoutModal">Loobu</button>
+            <button type="submit" class="btn btn-primary btn-glow">Kinnita väljastamine</button>
+          </div>
         </div>
       </form>
     </div>

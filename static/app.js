@@ -462,7 +462,7 @@ function renderOrdersList(orders) {
             ${
               o.status === "ready"
                 ? `
-                  ${o.phone ? `<button class="btn btn-secondary btn-sm" data-notify-order="${o.id}">💬 Teavita</button>` : ""}
+                  <button class="btn btn-secondary btn-sm" data-notify-order="${o.id}">💬 Teavita</button>
                   <button class="btn btn-primary btn-sm" data-quick-status="${o.id}" data-next="completed">Väljasta auto</button>
                 `
                 : ""
@@ -520,7 +520,7 @@ async function openOrderDetail(orderId) {
       <button class="btn btn-primary btn-sm" id="btnDetailSearchParts">🔍 Otsi varuosi (nr)</button>
       ${o.vin ? `<button class="btn btn-secondary btn-sm" id="btnDetailSearchVin">🔍 VIN järgi</button>` : ""}
       <button class="btn btn-secondary btn-sm" id="btnDetailMnt">🇪🇪 MNT kontroll</button>
-      ${o.phone ? `<button class="btn btn-secondary btn-sm" id="btnDetailNotify">💬 Teavita (WA / Viber / TG)</button>` : ""}
+      <button class="btn btn-secondary btn-sm" id="btnDetailNotify">💬 Teavita (WA / Viber / TG)</button>
       <button class="btn btn-secondary btn-sm" id="btnDetailOpenVehicle">🚘 Auto kaart</button>
       <button class="btn btn-danger btn-sm" id="btnDeleteOrder" style="margin-left:auto;">Kustuta</button>
     </div>
@@ -1504,8 +1504,11 @@ function bindEvents() {
   });
 }
 
-async function openNotifyModal(orderId) {
+async function openNotifyModal(orderId, overrideTotal = null) {
   const o = await api(`/api/orders/${orderId}`);
+  if (overrideTotal !== null) {
+    o.grand_total = overrideTotal;
+  }
   const clientName = [o.last_name, o.first_name].filter(Boolean).join(" ") || "Klient";
   const digits = normalizePhoneForWa(o.phone);
   $("#notifySubtitle").textContent = `${o.plate} • ${clientName} (${o.phone || "telefon puudub"})`;
@@ -1570,6 +1573,12 @@ async function openCheckoutModal(orderId, isDebtSettlement = false) {
   };
   $("#checkoutWorksAmount").oninput = updateTotal;
   updateTotal();
+
+  $("#btnCheckoutNotify").onclick = () => {
+    const worksVal = Math.max(0, Number($("#checkoutWorksAmount").value || 0));
+    const total = worksVal + Number(o.parts_sell_total || 0);
+    openNotifyModal(o.id, total);
+  };
 
   $("#checkoutForm").onsubmit = async (e) => {
     e.preventDefault();
