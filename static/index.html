@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Autoteenindus — Arvestus</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title" id="serviceTitle">Autoteenindus (1 tõstuk)</div>
+          <div class="brand-sub" id="todayLabel">Täna</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="segmented" id="operatorToggle" title="Kes praegu arvutis või telefonis on">
+          <button class="seg-btn active" data-op="worker" id="opBtnWorker">Töötaja</button>
+          <button class="seg-btn" data-op="owner" id="opBtnOwner">Omanik</button>
+        </div>
+        <button class="btn btn-primary btn-glow" id="btnNewOrder">
+          <span>+</span> Uus broneering
+        </button>
+      </div>
+    </div>
+
+    <nav class="tabs" id="mainTabs">
+      <button class="tab active" data-tab="orders">
+        <span>Tõstuk ja järjekord</span>
+      </button>
+      <button class="tab" data-tab="vehicles">
+        <span>Autod ja kliendid</span>
+      </button>
+      <button class="tab" data-tab="parts">
+        <span>Varuosad</span>
+        <span class="badge" id="partsBadge" hidden>0</span>
+      </button>
+      <button class="tab" data-tab="reports">
+        <span>Käive ja seaded</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- KPI STRIP -->
+    <section class="kpi-strip" id="kpiStrip"></section>
+
+    <!-- TAB 1: ORDERS / LIFT -->
+    <section id="tab-orders" class="tab-panel active">
+      <div class="lift-banner" id="liftBanner"></div>
+
+      <div class="toolbar">
+        <div class="segmented" id="ordersViewToggle">
+          <button class="seg-btn active" data-view="active">Töös ja järjekord</button>
+          <button class="seg-btn" data-view="unpaid">Võlad <span class="badge" id="debtsBadge" hidden>0</span></button>
+          <button class="seg-btn" data-view="date">Kuupäeva järgi</button>
+          <button class="seg-btn" data-view="all">Kõik tellimused</button>
+        </div>
+        <div class="date-filter" id="dateFilterWrap" hidden>
+          <input type="date" id="filterDate" class="input" />
+        </div>
+      </div>
+
+      <div class="shift-hint" id="shiftHint"></div>
+      <div id="ordersList" class="cards-grid"></div>
+    </section>
+
+    <!-- TAB 2: VEHICLES & CLIENTS -->
+    <section id="tab-vehicles" class="tab-panel">
+      <div class="toolbar">
+        <input
+          type="search"
+          id="vehicleSearchInput"
+          class="input search-input"
+          placeholder="Otsi reg-numbri, perekonnanime, eesnime, telefoni või VIN järgi..."
+        />
+      </div>
+      <div id="vehiclesList" class="cards-grid"></div>
+    </section>
+
+    <!-- TAB 3: PARTS -->
+    <section id="tab-parts" class="tab-panel">
+      <div class="toolbar">
+        <div class="segmented" id="partsFilterToggle">
+          <button class="seg-btn active" data-status="all">Kõik aktiivsed</button>
+          <button class="seg-btn" data-status="to_order">Tellida</button>
+          <button class="seg-btn" data-status="ordered">Tellitud</button>
+          <button class="seg-btn" data-status="arrived">Kohal</button>
+        </div>
+      </div>
+      <div id="partsBoard" class="parts-list"></div>
+    </section>
+
+    <!-- TAB 4: REPORTS & SETTINGS -->
+    <section id="tab-reports" class="tab-panel">
+      <div class="two-col">
+        <div class="card card-elevated">
+          <div class="card-header">
+            <h2>Käive ja töötulemused</h2>
+          </div>
+          <div class="toolbar compact">
+            <div class="segmented" id="reportPresetToggle">
+              <button class="seg-btn active" data-preset="today">Täna</button>
+              <button class="seg-btn" data-preset="week">7 päeva</button>
+              <button class="seg-btn" data-preset="month">Kuu</button>
+              <button class="seg-btn" data-preset="custom">Vahemik</button>
+            </div>
+          </div>
+          <div class="date-range" id="reportCustomDates" hidden>
+            <input type="date" id="reportFrom" class="input" />
+            <span>—</span>
+            <input type="date" id="reportTo" class="input" />
+            <button class="btn btn-secondary" id="btnLoadReport">Näita</button>
+          </div>
+          <div id="reportVisualBar"></div>
+          <div id="reportSummary" class="stats-grid"></div>
+        </div>
+
+        <div class="card card-elevated" id="settingsCard">
+          <div class="card-header">
+            <h2>Teeninduse seaded</h2>
+          </div>
+          <form id="settingsForm" class="form-stack">
+            <label class="field">
+              <span>Teeninduse nimi</span>
+              <input type="text" name="service_name" class="input" required />
+            </label>
+            <div class="form-row">
+              <label class="field">
+                <span>Omaniku nimi</span>
+                <input type="text" name="owner_name" class="input" required />
+              </label>
+              <label class="field">
+                <span>Töötaja nimi</span>
+                <input type="text" name="worker_name" class="input" required />
+              </label>
+            </div>
+            <div class="form-row">
+              <label class="field">
+                <span>Töötaja osa töödest (%)</span>
+                <input type="number" name="worker_percent" min="0" max="100" step="1" class="input" required />
+              </label>
+              <label class="field">
+                <span>Hommikuse vahetuse lõpp</span>
+                <input type="time" name="morning_shift_end" class="input" />
+              </label>
+            </div>
+            <div class="form-row">
+              <label class="field">
+                <span>Varuosade lehe nimi</span>
+                <input type="text" name="parts_site_name" class="input" placeholder="Nt: Aeromotors.ee / Autodoc.ee" />
+              </label>
+              <label class="field">
+                <span>Omaniku PIN (valikuline)</span>
+                <input type="password" name="owner_pin" class="input" placeholder="Tühi = PIN puudub" autocomplete="off" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Varuosade tellimise lehe link</span>
+              <input type="url" name="parts_site_url" class="input" placeholder="https://aeromotors.ee/" required />
+              <small class="hint">
+                Võib kasutada malli <code>{plate}</code> või <code>{vin}</code>, nt:
+                <code>https://aeromotors.ee/search?q={plate}</code>. Reg-number kopeeritakse alati lõikelauale.
+              </small>
+            </label>
+            <label class="field">
+              <span>Auto andmete kontroll (Transpordiamet / MNT)</span>
+              <input type="url" name="mnt_site_url" class="input" placeholder="https://eteenindus.mnt.ee/public/soidukTaustakontroll.jsf" />
+            </label>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
+              <button type="submit" class="btn btn-primary">Salvesta seaded</button>
+              <button type="button" class="btn btn-danger btn-sm" id="btnResetDb">Puhasta testandmed</button>
+            </div>
+          </form>
+
+          <div class="detail-section">
+            <h4>Kiired standardtööd (mallid)</h4>
+            <div id="settingsQuickWorksList" class="item-list"></div>
+            <form id="addQuickWorkForm" class="inline-form" style="grid-template-columns:2fr 1fr auto;">
+              <input type="text" name="title" class="input" placeholder="Töö nimetus (nt Kliima täitmine)" required />
+              <input type="number" name="price" class="input" placeholder="Hind €" min="0" step="any" required />
+              <button type="submit" class="btn btn-secondary btn-sm">+ Lisa mall</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: NEW ORDER -->
+  <div class="modal-backdrop" id="newOrderModal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Uus broneering / Sissekanne</h3>
+        <button class="icon-btn" data-close="newOrderModal">✕</button>
+      </div>
+      <form id="newOrderForm" class="form-stack">
+        <div id="newOrderNextVisitAlert" class="alert-next-visit" hidden></div>
+        <div class="form-row">
+          <label class="field">
+            <span>Auto reg-number *</span>
+            <input type="text" name="plate" id="newOrderPlate" class="input plate-input" placeholder="123 ABC" required autocomplete="off" />
+            <small class="hint" id="plateLookupHint"></small>
+          </label>
+          <label class="field">
+            <span>Mark / mudel</span>
+            <input type="text" name="make_model" id="newOrderMake" class="input" placeholder="VW Passat / Audi A4" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">
+            <span>Kliendi perekonnanimi</span>
+            <input type="text" name="last_name" id="newOrderLastName" class="input" placeholder="Tamm" />
+          </label>
+          <label class="field">
+            <span>Kliendi eesnimi</span>
+            <input type="text" name="first_name" id="newOrderFirstName" class="input" placeholder="Andres" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">
+            <span>Telefon</span>
+            <input type="tel" name="phone" id="newOrderPhone" class="input" placeholder="+372 5123 4567" />
+          </label>
+          <label class="field">
+            <span>Läbisõit (km)</span>
+            <input type="number" name="mileage" id="newOrderMileage" class="input" placeholder="185400" min="0" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">
+            <span>VIN-kood (valikuline)</span>
+            <input type="text" name="vin" id="newOrderVin" class="input" placeholder="WVWZZZ..." />
+          </label>
+          <label class="field">
+            <span>Algne staatus</span>
+            <select name="status" class="input">
+              <option value="scheduled">Broneeritud</option>
+              <option value="on_lift">Kohe tõstukile</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">
+            <span>Kuupäev</span>
+            <input type="date" name="scheduled_date" id="newOrderDate" class="input" required />
+          </label>
+          <label class="field">
+            <span>Kellaaeg</span>
+            <input type="time" name="scheduled_time" id="newOrderTime" class="input" value="09:00" required />
+          </label>
+        </div>
+        <label class="field">
+          <span>Teostaja (vahetus)</span>
+          <select name="master_role" id="newOrderMaster" class="input">
+            <option value="worker">Töötaja (hommik / päev)</option>
+            <option value="owner">Omanik (õhtu / asendus)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Kiired standardtööd (kliki lisamiseks)</span>
+          <div class="chips-row" id="newOrderQuickWorks"></div>
+        </label>
+        <label class="field">
+          <span>Mure / vajalikud tööd</span>
+          <textarea name="complaint" class="input" rows="2" placeholder="Kolks esisillas, õlivahetus..."></textarea>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="newOrderModal">Loobu</button>
+          <button type="submit" class="btn btn-primary">Salvesta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ORDER DETAIL -->
+  <div class="modal-backdrop" id="orderDetailModal" hidden>
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="detailTitle">Tööleht</h3>
+          <div class="muted" id="detailSubtitle"></div>
+        </div>
+        <button class="icon-btn" data-close="orderDetailModal">✕</button>
+      </div>
+      <div id="orderDetailBody" class="detail-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: VEHICLE DETAIL -->
+  <div class="modal-backdrop" id="vehicleDetailModal" hidden>
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="vehicleDetailTitle">Auto kaart</h3>
+          <div class="muted" id="vehicleDetailSubtitle"></div>
+        </div>
+        <button class="icon-btn" data-close="vehicleDetailModal">✕</button>
+      </div>
+      <div id="vehicleDetailBody" class="detail-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: CHECKOUT / ISSUE CAR -->
+  <div class="modal-backdrop" id="checkoutModal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3>Auto väljastamine ja arveldus</h3>
+          <div class="muted" id="checkoutSubtitle"></div>
+        </div>
+        <button class="icon-btn" data-close="checkoutModal">✕</button>
+      </div>
+      <form id="checkoutForm" class="form-stack">
+        <div id="checkoutBreakdown" class="stat-box"></div>
+        <div class="form-row">
+          <label class="field">
+            <span>Tööde summa (€)</span>
+            <input type="number" id="checkoutWorksAmount" name="works_amount" class="input" min="0" step="any" required />
+            <small class="hint">Võib sisestada remondi kogusumma või korrigeerida olemasolevat.</small>
+          </label>
+          <label class="field">
+            <span>Teostaja (kui summa lisati)</span>
+            <select id="checkoutMasterRole" name="master_role" class="input">
+              <option value="worker">Töötaja</option>
+              <option value="owner">Omanik</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">
+            <span>Makseviis</span>
+            <select name="payment_method" id="checkoutPaymentMethod" class="input">
+              <option value="cash">Sularaha</option>
+              <option value="card">Kaart</option>
+              <option value="transfer">Ülekanne (arve)</option>
+              <option value="debt">Võlgu (maksab hiljem)</option>
+            </select>
+          </label>
+          <div class="field">
+            <span>Kokku tasuda</span>
+            <div id="checkoutGrandTotal" class="stat-val" style="color:var(--success);padding-top:4px;">0 €</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="checkoutModal">Loobu</button>
+          <button type="submit" class="btn btn-primary btn-glow">Kinnita väljastamine</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PHOTO VIEWER -->
+  <div class="modal-backdrop" id="photoViewerModal" hidden>
+    <div class="modal" style="max-width:760px;text-align:center;">
+      <div class="modal-header">
+        <h3>Foto</h3>
+        <button class="icon-btn" data-close="photoViewerModal">✕</button>
+      </div>
+      <img id="photoViewerImg" src="" alt="Foto" style="max-width:100%;max-height:72vh;border-radius:10px;" />
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="/demo-store.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
