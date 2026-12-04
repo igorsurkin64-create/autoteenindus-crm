@@ -376,6 +376,32 @@
     </div>
   </div>
 
+  <!-- MODAL: NOTIFY CLIENT -->
+  <div class="modal-backdrop" id="notifyModal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3>Teavita klienti</h3>
+          <div class="muted" id="notifySubtitle"></div>
+        </div>
+        <button class="icon-btn" data-close="notifyModal">✕</button>
+      </div>
+      <div class="form-stack">
+        <label class="field">
+          <span>Sõnumi tekst</span>
+          <textarea id="notifyMessageText" class="input" rows="3"></textarea>
+        </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="btn btn-secondary" id="btnNotifyWa">💬 WhatsApp</button>
+          <button type="button" class="btn btn-secondary" id="btnNotifyViber">🟣 Viber</button>
+          <button type="button" class="btn btn-secondary" id="btnNotifyTg">✈️ Telegram</button>
+          <button type="button" class="btn btn-secondary" id="btnNotifySms">✉️ SMS</button>
+        </div>
+        <button type="button" class="btn btn-primary" id="btnNotifyCopy">📋 Kopeeri tekst lõikelauale</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" hidden></div>
   <script src="/app.js"></script>
 </body>

@@ -462,7 +462,7 @@ function renderOrdersList(orders) {
             ${
               o.status === "ready"
                 ? `
-                  ${waPhone ? `<a class="btn btn-secondary btn-sm" href="https://wa.me/${waPhone}?text=${msgText}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
+                  ${o.phone ? `<button class="btn btn-secondary btn-sm" data-notify-order="${o.id}">💬 Teavita</button>` : ""}
                   <button class="btn btn-primary btn-sm" data-quick-status="${o.id}" data-next="completed">Väljasta auto</button>
                 `
                 : ""
@@ -520,8 +520,7 @@ async function openOrderDetail(orderId) {
       <button class="btn btn-primary btn-sm" id="btnDetailSearchParts">🔍 Otsi varuosi (nr)</button>
       ${o.vin ? `<button class="btn btn-secondary btn-sm" id="btnDetailSearchVin">🔍 VIN järgi</button>` : ""}
       <button class="btn btn-secondary btn-sm" id="btnDetailMnt">🇪🇪 MNT kontroll</button>
-      ${waPhone ? `<a class="btn btn-secondary btn-sm" href="https://wa.me/${waPhone}?text=${msgText}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
-      ${o.phone ? `<a class="btn btn-secondary btn-sm" href="sms:${esc(o.phone)}?body=${msgText}">✉️ SMS</a>` : ""}
+      ${o.phone ? `<button class="btn btn-secondary btn-sm" id="btnDetailNotify">💬 Teavita (WA / Viber / TG)</button>` : ""}
       <button class="btn btn-secondary btn-sm" id="btnDetailOpenVehicle">🚘 Auto kaart</button>
       <button class="btn btn-danger btn-sm" id="btnDeleteOrder" style="margin-left:auto;">Kustuta</button>
     </div>
@@ -707,6 +706,9 @@ async function openOrderDetail(orderId) {
     $("#btnDetailSearchVin").onclick = () => openPartsSearch(o.plate, o.vin);
   }
   $("#btnDetailMnt").onclick = () => openMntLookup(o.plate);
+  if ($("#btnDetailNotify")) {
+    $("#btnDetailNotify").onclick = () => openNotifyModal(o.id);
+  }
   $("#btnDetailOpenVehicle").onclick = () => {
     closeModal("orderDetailModal");
     openVehicleDetail(o.vehicle_id);
@@ -1383,6 +1385,12 @@ function bindEvents() {
       return;
     }
 
+    const notifyBtn = e.target.closest("[data-notify-order]");
+    if (notifyBtn) {
+      await openNotifyModal(Number(notifyBtn.dataset.notifyOrder));
+      return;
+    }
+
     const viewPhotoEl = e.target.closest("[data-view-photo]");
     if (viewPhotoEl) {
       $("#photoViewerImg").src = viewPhotoEl.dataset.viewPhoto;
@@ -1494,6 +1502,44 @@ function bindEvents() {
       await refreshAll();
     }
   });
+}
+
+async function openNotifyModal(orderId) {
+  const o = await api(`/api/orders/${orderId}`);
+  const clientName = [o.last_name, o.first_name].filter(Boolean).join(" ") || "Klient";
+  const digits = normalizePhoneForWa(o.phone);
+  $("#notifySubtitle").textContent = `${o.plate} • ${clientName} (${o.phone || "telefon puudub"})`;
+  $("#notifyMessageText").value = buildClientMessage(o);
+
+  const getMsg = () => $("#notifyMessageText").value.trim();
+
+  $("#btnNotifyWa").onclick = async () => {
+    const txt = getMsg();
+    await copyText(txt);
+    window.open(`https://wa.me/${digits}?text=${encodeURIComponent(txt)}`, "_blank", "noopener");
+  };
+  $("#btnNotifyViber").onclick = async () => {
+    const txt = getMsg();
+    await copyText(txt);
+    showToast("Tekst kopeeritud — kleepige Viberisse");
+    window.location.href = `viber://chat?number=%2B${digits}`;
+  };
+  $("#btnNotifyTg").onclick = async () => {
+    const txt = getMsg();
+    await copyText(txt);
+    showToast("Tekst kopeeritud — kleepige Telegrami");
+    window.open(`https://t.me/+${digits}`, "_blank", "noopener");
+  };
+  $("#btnNotifySms").onclick = () => {
+    const txt = getMsg();
+    window.location.href = `sms:${o.phone}?body=${encodeURIComponent(txt)}`;
+  };
+  $("#btnNotifyCopy").onclick = async () => {
+    await copyText(getMsg());
+    showToast("Sõnum kopeeritud lõikelauale");
+  };
+
+  openModal("notifyModal");
 }
 
 async function openCheckoutModal(orderId, isDebtSettlement = false) {
