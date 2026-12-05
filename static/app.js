@@ -2116,15 +2116,21 @@ async function openCheckoutModal(orderId, isDebtSettlement = false) {
 }
 
 let activeSpeech = null;
+let activeSpeechCleanup = null;
 
 function toggleVoiceDictation(targetTextarea, btn) {
   if (activeSpeech) {
-    activeSpeech.stop();
+    const recToStop = activeSpeech;
+    const stopCleanup = activeSpeechCleanup;
+    try {
+      recToStop.abort();
+    } catch (_) {}
+    if (stopCleanup) stopCleanup();
     return;
   }
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
-    showToast("Selles brauseris häälsisestust ei toetata (kasuta Chrome/Edge või telefoni klaviatuuri mikrofoni).");
+    showToast("Selles brauseris häälsisestust ei toetata (kasuta Windowsis Win+H või telefoni mikrofoni).");
     return;
   }
   if (!window.isSecureContext) {
@@ -2141,14 +2147,30 @@ function toggleVoiceDictation(targetTextarea, btn) {
   const origText = btn.textContent;
   const baseText = targetTextarea ? targetTextarea.value.trim() : "";
   let gotAnyResult = false;
+  let cleaned = false;
   btn.textContent = "🔴 Kuulan... (kliki peatamiseks)";
   btn.classList.add("btn-recording");
 
+  const noSpeechTimer = setTimeout(() => {
+    if (!gotAnyResult && activeSpeech === rec) {
+      try {
+        rec.abort();
+      } catch (_) {}
+      cleanup();
+      showToast("Brauser ei tuvastanud kõnet — kasuta Windowsis Win+H (või telefoni klaviatuuri mikrofoni).");
+    }
+  }, 8000);
+
   const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    clearTimeout(noSpeechTimer);
     activeSpeech = null;
+    activeSpeechCleanup = null;
     btn.textContent = origText;
     btn.classList.remove("btn-recording");
   };
+  activeSpeechCleanup = cleanup;
 
   rec.onresult = (event) => {
     gotAnyResult = true;
