@@ -8,7 +8,7 @@ Lühike juhend programmi proovimiseks ja igapäevaseks kasutamiseks.
 - Vajuta üleval paremal **«+ Uus broneering»**.
 - Sisesta auto reg-number (nt `123 ABC`). Kui see auto on juba käinud, täituvad kliendi andmed ja eelmise korra soovitused automaatselt.
 - Kuupäeva ja kellaaja all näed kohe, **mis ajad on sellel päeval juba kinni**.
-- Võid ühe klikiga valida standardtööd (nt *Õli ja filtrite vahetus*, *Rehvivahetus*) — need lisatakse kohe töölehele.
+- Võid ühe klikiga valida korduvad standardtööd (nt *filtri vahetus*, *õli ja filtrite vahetus*, *rehvivahetus*), et blankett kiiremini täita — need lisatakse kohe töölehele. Oma sagedaste tööde nimekirja koos hindadega saad ise koostada vaates **Omanik** → **«Käive ja seaded»** → *Kiired standardtööd (mallid)*.
 
 ## 2. Üks tõstuk, paus ja nädalakalender
 - Tõstukil saab korraga olla ainult **üks auto**.
