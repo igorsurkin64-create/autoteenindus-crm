@@ -26,6 +26,7 @@
       </div>
 
       <div class="topbar-actions">
+        <button class="icon-btn" id="btnOpenHelp" title="Kasutusjuhend">?</button>
         <button class="icon-btn" id="btnThemeToggle" title="Vaheta teemat (hele / tume)">☀️</button>
         <button class="btn btn-secondary btn-sm" id="btnOpenStats" hidden>📊 Statistika</button>
         <div class="segmented" id="operatorToggle" title="Kes praegu arvutis või telefonis on">
@@ -432,6 +433,57 @@
         </div>
       </div>
       <div id="statsModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: USER GUIDE (ET) -->
+  <div class="modal-backdrop" id="helpModal" hidden>
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3>Kasutusjuhend</h3>
+          <div class="muted">Lühike ülevaade, kuidas programm töötab</div>
+        </div>
+        <button class="icon-btn" type="button" data-close="helpModal">✕</button>
+      </div>
+      <div class="form-stack" style="font-size:14px;">
+        <div class="stat-box">
+          <strong>1. Uue auto ja broneeringu lisamine</strong>
+          <div class="muted" style="margin-top:4px;font-size:13px;">
+            Vajuta üleval <strong>«+ Uus broneering»</strong>. Sisesta reg-number (nt <code>123 ABC</code>) — kui auto on juba andmebaasis, täituvad kliendi andmed automaatselt. Kuupäeva all näed kohe selle päeva broneeritud aegu. Alt saad ühe klikiga valida standardtööd.
+          </div>
+        </div>
+        <div class="stat-box">
+          <strong>2. Üks tõstuk ja järjekord</strong>
+          <div class="muted" style="margin-top:4px;font-size:13px;">
+            Tõstukil saab korraga olla ainult <strong>üks auto</strong>. Kui pead auto vahepeal tõstukilt maha võtma (nt kiireloomuline teine auto või varuosa ootel), vajuta <strong>«⏸️ Pausile»</strong> — seejärel saad järgmise auto tõstukile panna. Kogu nädala pilti näed nupu <strong>«Nädal (kalender)»</strong> alt.
+          </div>
+        </div>
+        <div class="stat-box">
+          <strong>3. Tööd, varuosad, MNT ja fotod</strong>
+          <div class="muted" style="margin-top:4px;font-size:13px;">
+            Kliki suvalisel auto kaardil, et avada tööleht: lisa tööd, määra teostaja, lisa varuosad (ostu- ja müügihind) või tee telefoniga pilt (<strong>📷 Lisa foto</strong>). Nupud <strong>«🔍 Varuosad»</strong> ja <strong>«🇪🇪 MNT»</strong> kopeerivad auto numbri lõikelauale ja avavad vastava lehe.
+          </div>
+        </div>
+        <div class="stat-box">
+          <strong>4. Kliendi teavitamine, väljastamine ja võlad</strong>
+          <div class="muted" style="margin-top:4px;font-size:13px;">
+            Kui auto on <strong>«Valmis»</strong>, vajuta <strong>«💬 Teavita»</strong> — saad saata valmis sõnumi WhatsAppi, Viberi, Telegrami või SMS-iga. Nupp <strong>«Väljasta auto»</strong> avab arveldusakna, kus saad tööde summa kinnitada või muuta ning valida makseviisi (sh <strong>«Võlgu»</strong> — kõik võlad kogunevad nupu <strong>«Võlad»</strong> alla).
+          </div>
+        </div>
+        <div class="stat-box">
+          <strong>5. Mitu autot ühel kliendil</strong>
+          <div class="muted" style="margin-top:4px;font-size:13px;">
+            Kui sisestad sama telefoninumbri, seotakse uus auto automaatselt sama kliendiga. Auto kaardil on ka nupp <strong>«+ Lisa kliendile teine auto»</strong> ning näha kõik sama kliendi teised autod.
+          </div>
+        </div>
+        <div class="stat-box">
+          <strong>6. Töötaja ja Omanik (PIN-kood)</strong>
+          <div class="muted" style="margin-top:4px;font-size:13px;">
+            Vaikimisi avaneb programm <strong>Töötaja</strong> vaates (käive, statistika ja seaded on peidetud). <strong>Omaniku</strong> vaatesse sisenemiseks kliki üleval <strong>«Omanik»</strong> ja sisesta PIN-kood (vaikimisi <code>1234</code>). Seadetes saad muuta PIN-i, töötaja protsenti, varuosade lehe linki ja lisada oma standardtööde malle.
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

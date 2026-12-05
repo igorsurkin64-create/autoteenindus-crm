@@ -1,0 +1,35 @@
+# Kasutusjuhend — Autoteenindus (1 tõstuk)
+
+Lühike juhend programmi proovimiseks ja igapäevaseks kasutamiseks.
+
+## 1. Uue auto ja broneeringu lisamine
+- Vajuta üleval paremal **«+ Uus broneering»**.
+- Sisesta auto reg-number (nt `123 ABC`). Kui see auto on juba käinud, täituvad kliendi andmed ja eelmise korra soovitused automaatselt.
+- Kuupäeva ja kellaaja all näed kohe, **mis ajad on sellel päeval juba kinni**.
+- Võid ühe klikiga valida standardtööd (nt *Õli ja filtrite vahetus*, *Rehvivahetus*) — need lisatakse kohe töölehele.
+
+## 2. Üks tõstuk, paus ja nädalakalender
+- Tõstukil saab korraga olla ainult **üks auto**.
+- Kui pead poolelioleva auto vahepeal tõstukilt maha võtma (nt kiire teine töö või varuosa ootel), vajuta **«⏸️ Pausile»** — siis saad teise auto tõstukile panna.
+- Kogu 7 päeva graafikut näed nupu **«Nädal (kalender)»** alt.
+
+## 3. Tööleht, varuosad, MNT ja fotod
+- Kliki auto kaardil, et avada tööleht: seal saad lisada töid, määrata kes tegi (`Töötaja` / `Omanik`), märkida varuosi (`Tellida` → `Tellitud` → `Kohal` → `Paigaldatud`) ja lisada telefonist pilte (**📷 Lisa foto**).
+- Nupp **«🔍 Varuosad»** kopeerib auto numbri (või VIN-i) ja avab varuosade lehe.
+- Nupp **«🇪🇪 MNT»** kopeerib numbri ja avab Transpordiameti taustakontrolli.
+
+## 4. Kliendi teavitamine, väljastamine ja võlad
+- Kui töö on tehtud, vajuta **«Valmis»**.
+- Vajuta **«💬 Teavita»**, et saata kliendile valmis sõnum (koos summaga) läbi **WhatsAppi, Viberi, Telegrami või SMS-i**.
+- Vajuta **«Väljasta auto»**: saad kinnitada või muuta lõppsummat ja valida makseviisi (*Sularaha / Kaart / Ülekanne / Võlgu*).
+- Kui klient maksab hiljem (**Võlgu**), jääb tellimus näha nupu **«Võlad»** all. Kui raha tuuakse, vajuta **«💶 Võta makse vastu»**.
+
+## 5. Mitu autot ühel kliendil ja auto eemaldamine
+- Sama telefoninumbriga lisatud uus auto seotakse automaatselt sama kliendiga.
+- Vahekaardil **«Autod ja kliendid»** saad vaadata auto ajalugu, lisada kliendile teise auto (**«+ Lisa kliendile teine auto»**) või omaniku režiimis vana auto nimekirjast kustutada (**«🗑️ Kustuta auto»**).
+
+## 6. Töötaja ja Omanik (PIN-kood)
+- Vaikimisi avaneb programm **Töötaja** vaates — käive, statistika ja seaded on peidetud.
+- **Omaniku** vaatesse sisenemiseks vajuta üleval **«Omanik»** ja sisesta PIN-kood (proovimiseks vaikimisi **`1234`**).
+- Omaniku vaates avanevad **«📊 Statistika»** (graafik ja top-tööd) ning **«Käive ja seaded»** (käive, töötaja osa arvutus, PIN-i muutmine, varuosade lehe link ja oma standardtööde mallid).
+- Üleval on ka heleda/tumeda teema nupp (**☀️ / 🌙**) ja abinupp (**?**).

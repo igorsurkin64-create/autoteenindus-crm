@@ -1348,6 +1348,11 @@ async function refreshAll() {
 }
 
 function bindEvents() {
+  // Help modal
+  $("#btnOpenHelp").addEventListener("click", () => {
+    openModal("helpModal");
+  });
+
   // Theme toggle
   $("#btnThemeToggle").addEventListener("click", () => {
     state.theme = state.theme === "light" ? "dark" : "light";
