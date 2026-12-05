@@ -819,10 +819,7 @@ async function openOrderDetail(orderId) {
         </label>
       </div>
       <label class="field">
-        <span style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <span>Pöördumise põhjus / märkused</span>
-          <button type="button" class="btn btn-secondary btn-sm" id="btnVoiceDetail" title="Dikteeri häälega (eesti keeles)">🎤 Dikteeri</button>
-        </span>
+        <span>Pöördumise põhjus / märkused</span>
         <textarea name="complaint" id="detailComplaint" class="input" rows="2">${esc(o.complaint)}</textarea>
       </label>
       <div>
@@ -959,9 +956,6 @@ async function openOrderDetail(orderId) {
     $("#btnDetailSearchVin").onclick = () => openPartsSearch(o.plate, o.vin);
   }
   $("#btnDetailMnt").onclick = () => openMntLookup(o.plate);
-  if ($("#btnVoiceDetail")) {
-    $("#btnVoiceDetail").onclick = () => toggleVoiceDictation($("#detailComplaint"), $("#btnVoiceDetail"));
-  }
   if ($("#btnDetailNotify")) {
     $("#btnDetailNotify").onclick = () => openNotifyModal(o.id);
   }
@@ -1526,9 +1520,6 @@ function bindEvents() {
 
   // New order button
   $("#btnNewOrder").addEventListener("click", () => openNewOrderModalPrefilled());
-  $("#btnVoiceNewOrder").addEventListener("click", () => {
-    toggleVoiceDictation($("#newOrderComplaint"), $("#btnVoiceNewOrder"));
-  });
 
   // Auto-format plate (e.g. 123abc -> 123 ABC) when leaving plate inputs
   document.addEventListener(
@@ -2121,101 +2112,6 @@ async function openCheckoutModal(orderId, isDebtSettlement = false) {
   };
 
   openModal("checkoutModal");
-}
-
-let activeSpeech = null;
-let activeSpeechCleanup = null;
-
-function toggleVoiceDictation(targetTextarea, btn) {
-  if (activeSpeech) {
-    const recToStop = activeSpeech;
-    const stopCleanup = activeSpeechCleanup;
-    try {
-      recToStop.abort();
-    } catch (_) {}
-    if (stopCleanup) stopCleanup();
-    return;
-  }
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) {
-    showToast("Selles brauseris häälsisestust ei toetata (kasuta Windowsis Win+H või telefoni mikrofoni).", true);
-    return;
-  }
-  if (!window.isSecureContext) {
-    showToast("Mikrofon töötab localhostis ja HTTPS-lehel; telefonis kasuta klaviatuuri mikrofoni.", true);
-    return;
-  }
-
-  const rec = new SpeechRec();
-  rec.lang = "et-EE";
-  rec.interimResults = true;
-  rec.continuous = true;
-  activeSpeech = rec;
-
-  const origText = btn.textContent;
-  const baseText = targetTextarea ? targetTextarea.value.trim() : "";
-  let gotAnyResult = false;
-  let cleaned = false;
-  btn.textContent = "🔴 Kuulan... (kliki peatamiseks)";
-  btn.classList.add("btn-recording");
-
-  const noSpeechTimer = setTimeout(() => {
-    if (!gotAnyResult && activeSpeech === rec) {
-      try {
-        rec.abort();
-      } catch (_) {}
-      cleanup();
-      showToast("Brauser ei tuvastanud kõnet — kasuta Windowsis Win+H (või telefoni klaviatuuri mikrofoni).", true);
-    }
-  }, 8000);
-
-  const cleanup = () => {
-    if (cleaned) return;
-    cleaned = true;
-    clearTimeout(noSpeechTimer);
-    activeSpeech = null;
-    activeSpeechCleanup = null;
-    btn.textContent = origText;
-    btn.classList.remove("btn-recording");
-  };
-  activeSpeechCleanup = cleanup;
-
-  rec.onresult = (event) => {
-    gotAnyResult = true;
-    const transcript = Array.from(event.results)
-      .map((r) => r[0]?.transcript || "")
-      .join(" ")
-      .trim();
-    if (transcript && targetTextarea) {
-      targetTextarea.value = baseText ? `${baseText}, ${transcript}` : transcript;
-    }
-  };
-  rec.onerror = (event) => {
-    const errMap = {
-      "not-allowed": "Mikrofoni luba on brauseris keelatud.",
-      "audio-capture": "Mikrofoni ei leitud. Kontrolli arvuti mikrofoni.",
-      "no-speech": "Häält ei tuvastatud — kontrolli mikrofoni või proovi uuesti.",
-      "network": "Võrguviga kõnetuvastuses.",
-      "language-not-supported": "Eesti keele kõnetuvastus pole selles brauseris saadaval (kasuta Win+H).",
-    };
-    if (event.error !== "aborted") {
-      showToast(errMap[event.error] || `Häälsisestuse viga: ${event.error}`, true);
-    }
-    cleanup();
-  };
-  rec.onend = () => {
-    if (gotAnyResult) {
-      showToast("Tekst lisatud häälega");
-    }
-    cleanup();
-  };
-
-  try {
-    rec.start();
-  } catch (err) {
-    cleanup();
-    showToast("Mikrofoni käivitamine ebaõnnestus");
-  }
 }
 
 applyTheme();

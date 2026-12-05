@@ -597,12 +597,6 @@ body {
   background: rgba(239, 68, 68, 0.25);
 }
 
-.btn-recording {
-  background: rgba(239, 68, 68, 0.22) !important;
-  border-color: var(--danger) !important;
-  color: #fca5a5 !important;
-}
-
 .icon-btn {
   background: var(--surface-2);
   border: 1px solid var(--border);

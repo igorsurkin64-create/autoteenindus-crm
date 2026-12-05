@@ -7,7 +7,6 @@ Lühike juhend programmi proovimiseks ja igapäevaseks kasutamiseks.
 - Sisesta auto reg-number (nt `123 ABC`). Kui see auto on juba käinud, täituvad kliendi andmed ja eelmise korra soovitused automaatselt.
 - Kuupäeva ja kellaaja all näed kohe, **mis ajad on sellel päeval juba kinni**.
 - Võid ühe klikiga valida standardtööd (nt *Õli ja filtrite vahetus*, *Rehvivahetus*) — need lisatakse kohe töölehele.
-- Mure/tööde kirjelduse saad ka häälega ette lugeda (**🎤 Dikteeri** — esimesel korral võib arvuti brauser ühe korra laadida eesti keele häälepaketi).
 
 ## 2. Üks tõstuk, paus ja nädalakalender
 - Tõstukil saab korraga olla ainult **üks auto**.
