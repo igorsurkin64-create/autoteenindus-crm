@@ -738,8 +738,11 @@ async function openOrderDetail(orderId) {
         </label>
       </div>
       <label class="field">
-        <span>Pöördumise põhjus / märkused</span>
-        <textarea name="complaint" class="input" rows="2">${esc(o.complaint)}</textarea>
+        <span style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span>Pöördumise põhjus / märkused</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnVoiceDetail" title="Dikteeri häälega (eesti keeles)">🎤 Dikteeri</button>
+        </span>
+        <textarea name="complaint" id="detailComplaint" class="input" rows="2">${esc(o.complaint)}</textarea>
       </label>
       <div>
         <button type="submit" class="btn btn-secondary btn-sm">Salvesta andmed</button>
@@ -874,6 +877,9 @@ async function openOrderDetail(orderId) {
     $("#btnDetailSearchVin").onclick = () => openPartsSearch(o.plate, o.vin);
   }
   $("#btnDetailMnt").onclick = () => openMntLookup(o.plate);
+  if ($("#btnVoiceDetail")) {
+    $("#btnVoiceDetail").onclick = () => toggleVoiceDictation($("#detailComplaint"), $("#btnVoiceDetail"));
+  }
   if ($("#btnDetailNotify")) {
     $("#btnDetailNotify").onclick = () => openNotifyModal(o.id);
   }
@@ -1422,6 +1428,9 @@ function bindEvents() {
 
   // New order button
   $("#btnNewOrder").addEventListener("click", () => openNewOrderModalPrefilled());
+  $("#btnVoiceNewOrder").addEventListener("click", () => {
+    toggleVoiceDictation($("#newOrderComplaint"), $("#btnVoiceNewOrder"));
+  });
 
   // Plate auto-lookup
   let plateTimer;
@@ -1991,6 +2000,66 @@ async function openCheckoutModal(orderId, isDebtSettlement = false) {
   };
 
   openModal("checkoutModal");
+}
+
+let activeSpeech = null;
+
+function toggleVoiceDictation(targetTextarea, btn) {
+  if (activeSpeech) {
+    activeSpeech.stop();
+    return;
+  }
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    showToast("Selles brauseris häälsisestust ei toetata (kasuta Chrome/Edge või telefoni klaviatuuri mikrofoni).");
+    return;
+  }
+  if (!window.isSecureContext) {
+    showToast("Mikrofon töötab localhostis ja HTTPS-lehel; telefonis kasuta klaviatuuri mikrofoni.");
+    return;
+  }
+
+  const rec = new SpeechRec();
+  rec.lang = "et-EE";
+  rec.interimResults = false;
+  rec.continuous = false;
+  activeSpeech = rec;
+
+  const origText = btn.textContent;
+  btn.textContent = "🔴 Kuulan...";
+  btn.classList.add("btn-recording");
+
+  const cleanup = () => {
+    activeSpeech = null;
+    btn.textContent = origText;
+    btn.classList.remove("btn-recording");
+  };
+
+  rec.onresult = (event) => {
+    const transcript = Array.from(event.results)
+      .map((r) => r[0]?.transcript || "")
+      .join(" ")
+      .trim();
+    if (transcript && targetTextarea) {
+      const cur = targetTextarea.value.trim();
+      targetTextarea.value = cur ? `${cur}, ${transcript}` : transcript;
+      showToast("Tekst lisatud häälega");
+    }
+  };
+  rec.onerror = (event) => {
+    if (event.error !== "no-speech" && event.error !== "aborted") {
+      showToast(`Häälsisestuse viga: ${event.error}`);
+    }
+    cleanup();
+  };
+  rec.onend = cleanup;
+
+  try {
+    rec.start();
+  } catch (err) {
+    cleanup();
+    showToast("Mikrofoni käivitamine ebaõnnestus");
+  }
 }
 
 applyTheme();

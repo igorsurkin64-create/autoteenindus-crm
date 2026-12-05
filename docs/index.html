@@ -286,8 +286,11 @@
           <div class="chips-row" id="newOrderQuickWorks"></div>
         </label>
         <label class="field">
-          <span>Mure / vajalikud tööd</span>
-          <textarea name="complaint" class="input" rows="2" placeholder="Kolks esisillas, õlivahetus..."></textarea>
+          <span style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span>Mure / vajalikud tööd</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnVoiceNewOrder" title="Dikteeri häälega (eesti keeles)">🎤 Dikteeri</button>
+          </span>
+          <textarea name="complaint" id="newOrderComplaint" class="input" rows="2" placeholder="Kolks esisillas, õlivahetus..."></textarea>
         </label>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-close="newOrderModal">Loobu</button>
