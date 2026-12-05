@@ -41,3 +41,7 @@ Lühike juhend programmi proovimiseks ja igapäevaseks kasutamiseks.
 - Kogu info on ühes väikeses failis nimega `autoservice.db` (ja pildid kaustas `uploads`) kohe programmi kõrval. Arvuti väljalülitamisel ei kao midagi.
 - **Kindluse mõttes:** kopeeri aeg-ajalt (näiteks kord nädalas) fail `autoservice.db` (ja soovi korral kaust `uploads`) mälupulgale või Google Drive'i / OneDrive'i.
 - **Kui arvuti katki läheb või ostad uue:** tõsta lihtsalt programm ja see sama `autoservice.db` fail uude arvutisse — kõik kliendid, autod ja ajalugu töötavad kohe edasi sealt, kus pooleli jäid.
+
+## 8. Kasutamine telefonist (garaažis ja üle maailma)
+- Garaažis samas Wi-Fi võrgus saab programmi avada otse telefonist — telefon ja arvuti töötavad ühe ja sama andmebaasiga.
+- Soovi korral saab seadistada turvalise ligipääsu ka **telefonist ükskõik millisest kohast maailmas** (nt linnas varuosapoes, kodus või reisil olles), et näha ja hallata tellimusi reaalajas.
