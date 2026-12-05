@@ -33,3 +33,9 @@ Lühike juhend programmi proovimiseks ja igapäevaseks kasutamiseks.
 - **Omaniku** vaatesse sisenemiseks vajuta üleval **«Omanik»** ja sisesta PIN-kood (proovimiseks vaikimisi **`1234`**).
 - Omaniku vaates avanevad **«📊 Statistika»** (graafik ja top-tööd) ning **«Käive ja seaded»** (käive, töötaja osa arvutus, PIN-i muutmine, varuosade lehe link ja oma standardtööde mallid).
 - Üleval on ka heleda/tumeda teema nupp (**☀️ / 🌙**) ja abinupp (**?**).
+
+## 7. Kus andmed asuvad ja kuidas neid hoida (varukoopia)
+- Kõik kliendid, autod, remondiajalugu, hinnad ja võlad salvestuvad **Sinu enda arvutisse** — mitte kellegi teise juurde internetti.
+- Kogu info on ühes väikeses failis nimega `autoservice.db` (ja pildid kaustas `uploads`) kohe programmi kõrval. Arvuti väljalülitamisel ei kao midagi.
+- **Kindluse mõttes:** kopeeri aeg-ajalt (näiteks kord nädalas) fail `autoservice.db` (ja soovi korral kaust `uploads`) mälupulgale või Google Drive'i / OneDrive'i.
+- **Kui arvuti katki läheb või ostad uue:** tõsta lihtsalt programm ja see sama `autoservice.db` fail uude arvutisse — kõik kliendid, autod ja ajalugu töötavad kohe edasi sealt, kus pooleli jäid.
