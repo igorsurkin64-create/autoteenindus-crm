@@ -298,6 +298,13 @@
         payment_method: "",
         payment_status: "paid",
       };
+      if (order.status === "on_lift") {
+        const busy = db.orders.find((x) => x.status === "on_lift");
+        if (busy) {
+          const bv = db.vehicles.find((x) => x.id === busy.vehicle_id);
+          throw fail(`Tõstukil on juba auto ${bv ? bv.plate : ""}! Võta see enne tõstukilt maha (nt "Ootab varuosi" või "Valmis").`, 400);
+        }
+      }
       db.orders.push(order);
       for (const w of Array.isArray(body.works) ? body.works : []) {
         db.works.push({
@@ -337,6 +344,14 @@
       if (method === "GET") return enrichOrder(db, db.orders[idx]);
       if (method === "PUT") {
         const o = db.orders[idx];
+        const nextStatus = body.status ?? o.status;
+        if (nextStatus === "on_lift" && o.status !== "on_lift") {
+          const busy = db.orders.find((x) => x.status === "on_lift" && x.id !== o.id);
+          if (busy) {
+            const bv = db.vehicles.find((x) => x.id === busy.vehicle_id);
+            throw fail(`Tõstukil on juba auto ${bv ? bv.plate : ""}! Võta see enne tõstukilt maha (nt "Ootab varuosi" või "Valmis").`, 400);
+          }
+        }
         Object.assign(o, {
           status: body.status ?? o.status,
           master_role: body.master_role ?? o.master_role,

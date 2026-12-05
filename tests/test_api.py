@@ -108,6 +108,23 @@ class OrderWorkflowTests(ServerTestCase):
         for method, path in (("GET", "/api/orders/999"), ("DELETE", "/api/works/999"), ("GET", "/api/vehicles/999")):
             self.assertEqual(self.call(method, path)[0], 404, path)
 
+    def test_only_one_car_on_lift_at_a_time(self) -> None:
+        first = self.make_order("111 LIFT", status="on_lift")
+        # Cannot create a second car directly on the lift
+        st, body, _ = self.call("POST", "/api/orders", {"plate": "222 LIFT", "scheduled_date": "2026-12-05", "status": "on_lift"})
+        self.assertEqual(st, 400)
+        self.assertIn("111 LIFT", body["error"])
+
+        # Cannot move an existing scheduled car onto the lift while it is occupied
+        second = self.make_order("222 LIFT", status="scheduled")
+        st, body, _ = self.call("PUT", f"/api/orders/{second['id']}", {"status": "on_lift"})
+        self.assertEqual(st, 400)
+        self.assertIn("111 LIFT", body["error"])
+
+        # Move the first car off the lift to waiting_parts -> now the second car can go up
+        self.assertEqual(self.call("PUT", f"/api/orders/{first['id']}", {"status": "waiting_parts"})[0], 200)
+        self.assertEqual(self.call("PUT", f"/api/orders/{second['id']}", {"status": "on_lift"})[0], 200)
+
 
 class PhotoTests(ServerTestCase):
     def test_upload_serve_and_cleanup(self) -> None:

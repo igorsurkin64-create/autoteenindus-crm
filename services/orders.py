@@ -43,6 +43,23 @@ def require_order(conn: sqlite3.Connection, order_id: int) -> None:
         raise NotFound("Tellimust")
 
 
+def _ensure_lift_free(conn: sqlite3.Connection, *, exclude_order_id: int | None = None) -> None:
+    """There is only one lift in the garage: block putting a second car on it."""
+    if exclude_order_id is None:
+        busy = conn.execute(
+            "SELECT v.plate FROM orders o JOIN vehicles v ON v.id = o.vehicle_id WHERE o.status = 'on_lift' LIMIT 1"
+        ).fetchone()
+    else:
+        busy = conn.execute(
+            "SELECT v.plate FROM orders o JOIN vehicles v ON v.id = o.vehicle_id WHERE o.status = 'on_lift' AND o.id != ? LIMIT 1",
+            (exclude_order_id,),
+        ).fetchone()
+    if busy:
+        raise val.ValidationError(
+            f'Tõstukil on juba auto {busy["plate"]}! Võta see enne tõstukilt maha (nt "Ootab varuosi" või "Valmis").'
+        )
+
+
 def list_orders(
     conn: sqlite3.Connection,
     *,
@@ -113,6 +130,8 @@ def create_order(conn: sqlite3.Connection, data: Mapping[str, Any]) -> dict[str,
         vehicle_id = catalog.ensure_vehicle(conn, data)
 
     fields = _order_fields(data)
+    if fields["status"] == "on_lift":
+        _ensure_lift_free(conn)
     works = data.get("works", [])
     if not isinstance(works, list) or len(works) > MAX_WORKS_ON_CREATE:
         raise val.ValidationError(f"Töid võib korraga lisada kuni {MAX_WORKS_ON_CREATE}")
@@ -146,6 +165,8 @@ def update_order(conn: sqlite3.Connection, order_id: int, data: Mapping[str, Any
     if not row:
         raise NotFound("Tellimust")
     fields = _order_fields(data, dict(row))
+    if fields["status"] == "on_lift" and row["status"] != "on_lift":
+        _ensure_lift_free(conn, exclude_order_id=order_id)
     update_row(conn, "orders", order_id, fields)
     touch_order(conn, order_id)
     if "next_visit_notes" in data:
