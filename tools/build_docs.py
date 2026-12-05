@@ -24,10 +24,10 @@ def main() -> None:
     shutil.rmtree(DOCS, ignore_errors=True)
     DOCS.mkdir()
     html = (STATIC / "index.html").read_text(encoding="utf-8")
-    html = html.replace('<link rel="stylesheet" href="/styles.css" />', '<link rel="stylesheet" href="styles.css" />')
-    html = html.replace('<script src="/app.js"></script>', '<script src="demo-store.js"></script>\n  <script src="app.js"></script>')
+    html = html.replace('href="/styles.css', 'href="styles.css')
+    html = html.replace('<script src="/app.js', '<script src="demo-store.js?v=20261205"></script>\n  <script src="app.js')
     html = html.replace("<head>", f"<head>\n  {CSP_META}", 1)
-    assert "demo-store.js" in html and 'href="styles.css"' in html, "static/index.html changed: update build_docs.py"
+    assert "demo-store.js" in html and 'href="styles.css' in html, "static/index.html changed: update build_docs.py"
     (DOCS / "index.html").write_text(html, encoding="utf-8")
     for name in ("app.js", "styles.css"):
         shutil.copy2(STATIC / name, DOCS / name)

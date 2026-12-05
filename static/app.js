@@ -310,9 +310,7 @@ async function loadBootstrap() {
   fillSettingsForm();
   applyOperatorMode();
   updateShiftHint();
-  await loadKpiStrip();
-  await loadOrders();
-  await updatePartsBadge();
+  await Promise.allSettled([loadKpiStrip(), loadOrders(), updatePartsBadge()]);
 }
 
 function fillSettingsForm() {
