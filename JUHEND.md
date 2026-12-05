@@ -5,7 +5,7 @@
 Lühike juhend programmi proovimiseks ja igapäevaseks kasutamiseks.
 
 ## 1. Uue auto ja broneeringu lisamine
-- Vajuta üleval paremal **«+ Uus broneering»**.
+- Uue tellimuse saad lisada ülevalt paremalt nupust **«+ Uus broneering»**, kuid **veel mugavam on kasutada menüüd «Nädal (kalender)»** (vajuta soovitud päeva juures **`+`**) — sealt on kohe näha kogu nädala kalender ja vabad ajad.
 - Sisesta auto reg-number (nt `123 ABC`). Kui see auto on juba käinud, täituvad kliendi andmed ja eelmise korra soovitused automaatselt.
 - Kuupäeva ja kellaaja all näed kohe, **mis ajad on sellel päeval juba kinni**.
 - Võid ühe klikiga valida korduvad standardtööd (nt *filtri vahetus*, *õli ja filtrite vahetus*, *rehvivahetus*), et blankett kiiremini täita — need lisatakse kohe töölehele. Oma sagedaste tööde nimekirja koos hindadega saad ise koostada vaates **Omanik** → **«Käive ja seaded»** → *Kiired standardtööd (mallid)*.
