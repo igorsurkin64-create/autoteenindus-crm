@@ -48,6 +48,9 @@ const state = {
   ordersView: "active",
   ordersDate: "",
   weekStart: "",
+  archiveQuery: "",
+  archiveMonth: "",
+  archiveLimit: 24,
   partsFilter: "all",
   reportPreset: "today",
   currentOrderId: null,
@@ -424,9 +427,31 @@ async function loadOrders() {
     url = "/api/orders?status=all";
   }
 
-  const orders = await api(url);
+  let orders = await api(url);
   renderLiftBanner(orders);
+  if (state.ordersView === "all") {
+    orders = filterAndSortArchive(orders);
+  }
   renderOrdersList(orders);
+}
+
+function filterAndSortArchive(orders) {
+  const q = state.archiveQuery.trim().toLowerCase();
+  const month = state.archiveMonth.trim();
+  const filtered = orders.filter((o) => {
+    if (month && !String(o.scheduled_date || "").startsWith(month)) return false;
+    if (!q) return true;
+    const hay = [o.plate, o.make_model, o.last_name, o.first_name, o.phone, o.complaint]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(q);
+  });
+  // Newest first in archive
+  filtered.sort((a, b) =>
+    `${b.scheduled_date} ${b.scheduled_time}`.localeCompare(`${a.scheduled_date} ${a.scheduled_time}`) || b.id - a.id
+  );
+  return filtered;
 }
 
 function renderWeekCalendar(orders, startIso, endIso) {
@@ -550,7 +575,10 @@ function renderOrdersList(orders) {
     return;
   }
 
-  container.innerHTML = orders
+  const totalCount = orders.length;
+  const visible = state.ordersView === "all" ? orders.slice(0, state.archiveLimit) : orders;
+
+  container.innerHTML = visible
     .map((o) => {
       const clientName = [o.last_name, o.first_name].filter(Boolean).join(" ") || "Klient märkimata";
       const partsToOrder = (o.parts || []).filter((p) => p.status === "to_order").length;
@@ -645,6 +673,20 @@ function renderOrdersList(orders) {
       `;
     })
     .join("");
+
+  if (state.ordersView === "all" && totalCount > visible.length) {
+    container.innerHTML += `
+      <div style="grid-column:1 / -1;text-align:center;margin-top:6px;">
+        <button type="button" class="btn btn-secondary" id="btnArchiveMore">
+          Näita veel (${visible.length} / ${totalCount})
+        </button>
+      </div>
+    `;
+    $("#btnArchiveMore").onclick = () => {
+      state.archiveLimit += 24;
+      loadOrders();
+    };
+  }
 }
 
 function compressImageToDataUrl(file, maxDim = 1280) {
@@ -1417,14 +1459,39 @@ function bindEvents() {
     const btn = e.target.closest(".seg-btn");
     if (!btn) return;
     state.ordersView = btn.dataset.view;
+    state.archiveLimit = 24;
     $$("#ordersViewToggle .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
     $("#dateFilterWrap").hidden = state.ordersView !== "date";
+    $("#archiveFilterWrap").hidden = state.ordersView !== "all";
     await loadOrders();
   });
 
   $("#filterDate").addEventListener("change", async (e) => {
     state.ordersDate = e.target.value;
     await loadOrders();
+  });
+
+  let archiveTimer;
+  $("#archiveSearch").addEventListener("input", (e) => {
+    clearTimeout(archiveTimer);
+    state.archiveQuery = e.target.value;
+    state.archiveLimit = 24;
+    archiveTimer = setTimeout(loadOrders, 180);
+  });
+
+  $("#archiveMonth").addEventListener("change", (e) => {
+    state.archiveMonth = e.target.value;
+    state.archiveLimit = 24;
+    loadOrders();
+  });
+
+  $("#btnArchiveClear").addEventListener("click", () => {
+    state.archiveMonth = "";
+    state.archiveQuery = "";
+    state.archiveLimit = 24;
+    $("#archiveMonth").value = "";
+    $("#archiveSearch").value = "";
+    loadOrders();
   });
 
   // New order button

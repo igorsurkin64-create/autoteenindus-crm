@@ -74,6 +74,11 @@
         <div class="date-filter" id="dateFilterWrap" hidden>
           <input type="date" id="filterDate" class="input" />
         </div>
+        <div class="date-filter" id="archiveFilterWrap" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;" hidden>
+          <input type="search" id="archiveSearch" class="input" style="width:220px;" placeholder="Otsi nr, nime või töö järgi..." />
+          <input type="month" id="archiveMonth" class="input" style="width:165px;" title="Filtreeri kuu järgi" />
+          <button type="button" class="btn btn-secondary btn-sm" id="btnArchiveClear">Kõik kuud</button>
+        </div>
       </div>
 
       <div class="shift-hint" id="shiftHint"></div>
