@@ -93,11 +93,19 @@ function roleLabel(role) {
   return state.settings.worker_name || "Töötaja";
 }
 
-function showToast(msg) {
+function showToast(msg, persistent = false) {
   const el = $("#toast");
+  clearTimeout(showToast._t);
+  if (persistent) {
+    el.innerHTML = `<div style="display:flex;align-items:center;gap:12px;max-width:420px;"><span>${esc(msg)}</span><button type="button" class="btn btn-primary btn-sm" id="btnToastOk">OK</button></div>`;
+    $("#btnToastOk").onclick = () => {
+      el.hidden = true;
+    };
+    el.hidden = false;
+    return;
+  }
   el.textContent = msg;
   el.hidden = false;
-  clearTimeout(showToast._t);
   showToast._t = setTimeout(() => {
     el.hidden = true;
   }, 3200);
@@ -2130,11 +2138,11 @@ function toggleVoiceDictation(targetTextarea, btn) {
   }
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
-    showToast("Selles brauseris häälsisestust ei toetata (kasuta Windowsis Win+H või telefoni mikrofoni).");
+    showToast("Selles brauseris häälsisestust ei toetata (kasuta Windowsis Win+H või telefoni mikrofoni).", true);
     return;
   }
   if (!window.isSecureContext) {
-    showToast("Mikrofon töötab localhostis ja HTTPS-lehel; telefonis kasuta klaviatuuri mikrofoni.");
+    showToast("Mikrofon töötab localhostis ja HTTPS-lehel; telefonis kasuta klaviatuuri mikrofoni.", true);
     return;
   }
 
@@ -2157,7 +2165,7 @@ function toggleVoiceDictation(targetTextarea, btn) {
         rec.abort();
       } catch (_) {}
       cleanup();
-      showToast("Brauser ei tuvastanud kõnet — kasuta Windowsis Win+H (või telefoni klaviatuuri mikrofoni).");
+      showToast("Brauser ei tuvastanud kõnet — kasuta Windowsis Win+H (või telefoni klaviatuuri mikrofoni).", true);
     }
   }, 8000);
 
@@ -2191,7 +2199,7 @@ function toggleVoiceDictation(targetTextarea, btn) {
       "language-not-supported": "Eesti keele kõnetuvastus pole selles brauseris saadaval (kasuta Win+H).",
     };
     if (event.error !== "aborted") {
-      showToast(errMap[event.error] || `Häälsisestuse viga: ${event.error}`);
+      showToast(errMap[event.error] || `Häälsisestuse viga: ${event.error}`, true);
     }
     cleanup();
   };
