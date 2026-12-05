@@ -45,6 +45,7 @@ const state = {
   operator: sessionStorage.getItem("sto_operator") || "worker",
   ordersView: "active",
   ordersDate: "",
+  weekStart: "",
   partsFilter: "all",
   reportPreset: "today",
   currentOrderId: null,
@@ -308,7 +309,30 @@ async function updatePartsBadge() {
   }
 }
 
+function addDaysIso(iso, days) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
+}
+
+const WEEKDAY_ET = ["P", "E", "T", "K", "N", "R", "L"];
+
+function weekdayLabel(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return WEEKDAY_ET[dt.getUTCDay()];
+}
+
 async function loadOrders() {
+  if (state.ordersView === "week") {
+    const start = state.weekStart || state.today;
+    const end = addDaysIso(start, 6);
+    const orders = await api(`/api/orders?from=${encodeURIComponent(start)}&to=${encodeURIComponent(end)}`);
+    renderLiftBanner(orders);
+    renderWeekCalendar(orders, start, end);
+    return;
+  }
+
   let url = "/api/orders?status=active";
   if (state.ordersView === "unpaid") {
     url = "/api/orders?status=unpaid";
@@ -321,6 +345,72 @@ async function loadOrders() {
   const orders = await api(url);
   renderLiftBanner(orders);
   renderOrdersList(orders);
+}
+
+function renderWeekCalendar(orders, startIso, endIso) {
+  const container = $("#ordersList");
+  const days = Array.from({ length: 7 }, (_, i) => addDaysIso(startIso, i));
+  const byDay = {};
+  for (const d of days) byDay[d] = [];
+  for (const o of orders) {
+    if (byDay[o.scheduled_date]) byDay[o.scheduled_date].push(o);
+  }
+
+  container.innerHTML = `
+    <div class="week-nav">
+      <button type="button" class="btn btn-secondary btn-sm" id="btnPrevWeek">← Eelmine nädal</button>
+      <strong>${esc(fmtDate(startIso))} — ${esc(fmtDate(endIso))}</strong>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnThisWeek">Täna</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnNextWeek">Järgmine nädal →</button>
+      </div>
+    </div>
+    <div class="week-grid">
+      ${days
+        .map((d) => {
+          const list = byDay[d];
+          return `
+            <div class="week-day ${d === state.today ? "is-today" : ""}">
+              <div class="week-day-head">
+                <span>${esc(weekdayLabel(d))} ${esc(fmtDate(d).slice(0, 5))}</span>
+                <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px;" data-book-date="${d}" title="Lisa broneering sellele päevale">+</button>
+              </div>
+              ${
+                list.length
+                  ? list
+                      .map(
+                        (o) => `
+                    <div class="week-slot" data-open-order="${o.id}">
+                      <div style="display:flex;justify-content:space-between;gap:4px;">
+                        <strong>${esc(o.scheduled_time)}</strong>
+                        <span class="muted">${esc(roleLabel(o.master_role))}</span>
+                      </div>
+                      <div style="font-weight:700;margin-top:2px;">${esc(o.plate)}</div>
+                      <div class="muted">${esc(o.make_model || "Auto")}</div>
+                    </div>`
+                      )
+                      .join("")
+                  : `<div class="muted" style="font-size:12px;">Vaba päev</div>`
+              }
+            </div>
+          `;
+        })
+        .join("")}
+    </div>
+  `;
+
+  $("#btnPrevWeek").onclick = () => {
+    state.weekStart = addDaysIso(startIso, -7);
+    loadOrders();
+  };
+  $("#btnNextWeek").onclick = () => {
+    state.weekStart = addDaysIso(startIso, 7);
+    loadOrders();
+  };
+  $("#btnThisWeek").onclick = () => {
+    state.weekStart = state.today;
+    loadOrders();
+  };
 }
 
 function renderLiftBanner(orders) {
@@ -1047,12 +1137,47 @@ async function loadReports() {
   `;
 }
 
-function openNewOrderModalPrefilled(vehicle = null) {
+function timeToMin(hhmm) {
+  const [h, m] = String(hhmm || "00:00").split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+async function loadBusySlotsForNewOrder() {
+  const box = $("#newOrderDayBusy");
+  if (!box) return;
+  const dateStr = $("#newOrderDate").value || state.today;
+  const selectedTime = $("#newOrderTime").value || "09:00";
+  const selectedMin = timeToMin(selectedTime);
+
+  const list = await api(`/api/orders?date=${encodeURIComponent(dateStr)}`);
+  if (!list.length) {
+    box.innerHTML = `<span class="muted">📅 ${esc(fmtDate(dateStr))}: sellel päeval pole veel ühtegi broneeringut (täiesti vaba).</span>`;
+    return;
+  }
+
+  const hasConflict = list.some((o) => Math.abs(timeToMin(o.scheduled_time) - selectedMin) < 45);
+  box.innerHTML = `
+    <div>
+      <strong>📅 ${esc(fmtDate(dateStr))} broneeritud ajad (${list.length}):</strong>
+      ${hasConflict ? `<span style="color:#fca5a5;margin-left:6px;">⚠️ Valitud aeg on väga lähedal olemasolevale!</span>` : ""}
+    </div>
+    <div class="busy-chips">
+      ${list
+        .map((o) => {
+          const isNear = Math.abs(timeToMin(o.scheduled_time) - selectedMin) < 45;
+          return `<span class="busy-chip ${isNear ? "conflict" : ""}">${esc(o.scheduled_time)} • ${esc(o.plate)} (${esc(roleLabel(o.master_role))})</span>`;
+        })
+        .join("")}
+    </div>
+  `;
+}
+
+function openNewOrderModalPrefilled(vehicle = null, presetDate = null) {
   const form = $("#newOrderForm");
   form.reset();
   $("#plateLookupHint").textContent = "";
   $("#newOrderNextVisitAlert").hidden = true;
-  $("#newOrderDate").value = state.today;
+  $("#newOrderDate").value = presetDate || state.today;
   const now = new Date();
   const hh = String(now.getHours()).padStart(2, "0");
   const mm = String(now.getMinutes()).padStart(2, "0");
@@ -1080,6 +1205,7 @@ function openNewOrderModalPrefilled(vehicle = null) {
     }
   }
   openModal("newOrderModal");
+  loadBusySlotsForNewOrder();
 }
 
 async function refreshAll() {
@@ -1186,9 +1312,14 @@ function bindEvents() {
     }, 250);
   });
 
+  $("#newOrderDate").addEventListener("change", () => {
+    loadBusySlotsForNewOrder();
+  });
+
   $("#newOrderTime").addEventListener("change", (e) => {
     const shiftEnd = state.settings.morning_shift_end || "17:00";
     $("#newOrderMaster").value = e.target.value <= shiftEnd ? "worker" : "owner";
+    loadBusySlotsForNewOrder();
   });
 
   $("#newOrderQuickWorks").addEventListener("click", (e) => {
@@ -1415,6 +1546,12 @@ function bindEvents() {
     const openVehEl = e.target.closest("[data-open-vehicle]");
     if (openVehEl) {
       await openVehicleDetail(Number(openVehEl.dataset.openVehicle));
+      return;
+    }
+
+    const bookDateBtn = e.target.closest("[data-book-date]");
+    if (bookDateBtn) {
+      openNewOrderModalPrefilled(null, bookDateBtn.dataset.bookDate);
       return;
     }
 

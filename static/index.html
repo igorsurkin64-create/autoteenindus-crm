@@ -64,6 +64,7 @@
       <div class="toolbar">
         <div class="segmented" id="ordersViewToggle">
           <button class="seg-btn active" data-view="active">Töös ja järjekord</button>
+          <button class="seg-btn" data-view="week">Nädal (kalender)</button>
           <button class="seg-btn" data-view="unpaid">Võlad <span class="badge" id="debtsBadge" hidden>0</span></button>
           <button class="seg-btn" data-view="date">Kuupäeva järgi</button>
           <button class="seg-btn" data-view="all">Kõik tellimused</button>
@@ -265,6 +266,7 @@
             <input type="time" name="scheduled_time" id="newOrderTime" class="input" value="09:00" required />
           </label>
         </div>
+        <div id="newOrderDayBusy" class="busy-slots-box"></div>
         <label class="field">
           <span>Teostaja (vahetus)</span>
           <select name="master_role" id="newOrderMaster" class="input">

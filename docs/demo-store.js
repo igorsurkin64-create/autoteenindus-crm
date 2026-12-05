@@ -193,15 +193,20 @@
 
     if (path === "/api/orders" && method === "GET") {
       const date = qs.get("date");
+      const dateFrom = qs.get("from");
+      const dateTo = qs.get("to");
       const status = qs.get("status");
       return db.orders
         .filter((o) => {
           if (date && o.scheduled_date !== date) return false;
+          if (dateFrom && o.scheduled_date < dateFrom) return false;
+          if (dateTo && o.scheduled_date > dateTo) return false;
           if (status === "active" && o.status === "completed") return false;
           if (status === "unpaid" && !(o.status === "completed" && o.payment_status === "unpaid")) return false;
           if (status && !["all", "active", "unpaid"].includes(status) && o.status !== status) return false;
           return true;
         })
+        .sort((a, b) => (a.scheduled_date + a.scheduled_time).localeCompare(b.scheduled_date + b.scheduled_time))
         .map((o) => enrichOrder(db, o));
     }
 
