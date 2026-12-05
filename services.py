@@ -340,6 +340,16 @@ def update_vehicle(vehicle_id: int, data: dict[str, Any], db_path: Path | str = 
     return get_vehicle_detail(vehicle_id, db_path)
 
 
+def delete_vehicle(vehicle_id: int, db_path: Path | str = DEFAULT_DB_PATH) -> bool:
+    conn = get_connection(db_path)
+    try:
+        cur = conn.execute("DELETE FROM vehicles WHERE id = ?", (vehicle_id,))
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
 def list_orders(
     date: str | None = None,
     date_from: str | None = None,

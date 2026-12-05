@@ -186,8 +186,19 @@
 
     if (path.startsWith("/api/vehicles/")) {
       const vid = Number(path.split("/")[3]);
-      const v = db.vehicles.find((x) => x.id === vid);
-      if (!v) throw new Error("Autot ei leitud");
+      const idx = db.vehicles.findIndex((x) => x.id === vid);
+      if (idx < 0) throw new Error("Autot ei leitud");
+      if (method === "DELETE") {
+        db.vehicles.splice(idx, 1);
+        const removedOrderIds = new Set(db.orders.filter((o) => o.vehicle_id === vid).map((o) => o.id));
+        db.orders = db.orders.filter((o) => o.vehicle_id !== vid);
+        db.works = db.works.filter((w) => !removedOrderIds.has(w.order_id));
+        db.parts = db.parts.filter((p) => !removedOrderIds.has(p.order_id));
+        db.photos = db.photos.filter((ph) => !removedOrderIds.has(ph.order_id));
+        saveDb(db);
+        return { ok: true };
+      }
+      const v = db.vehicles[idx];
       if (method === "PUT") {
         Object.assign(v, {
           plate: (body.plate || v.plate).toUpperCase(),

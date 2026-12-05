@@ -23,6 +23,7 @@ from services import (
     delete_order,
     delete_part,
     delete_photo_record,
+    delete_vehicle,
     delete_work,
     get_order,
     get_report,
@@ -320,6 +321,8 @@ class AppHandler(BaseHTTPRequestHandler):
                 item_id = int(parts[2])
                 if parts[1] == "orders":
                     ok = delete_order(item_id, self.db_path)
+                elif parts[1] == "vehicles":
+                    ok = delete_vehicle(item_id, self.db_path)
                 elif parts[1] == "works":
                     ok = delete_work(item_id, self.db_path)
                 elif parts[1] == "parts":

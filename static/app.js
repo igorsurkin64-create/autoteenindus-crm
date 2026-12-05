@@ -922,6 +922,7 @@ async function openVehicleDetail(vehicleId) {
       <button class="btn btn-secondary btn-sm" id="btnVehMnt">🇪🇪 MNT kontroll</button>
       <button class="btn btn-secondary btn-sm" id="btnVehNewOrder">+ Uus broneering</button>
       <button class="btn btn-secondary btn-sm" id="btnVehAddSecondCar">+ Lisa kliendile teine auto</button>
+      <button class="btn btn-danger btn-sm" id="btnDeleteVehicle" style="margin-left:auto;">🗑️ Kustuta auto</button>
     </div>
 
     ${
@@ -1019,6 +1020,13 @@ async function openVehicleDetail(vehicleId) {
       first_name: v.first_name,
       phone: v.phone,
     });
+  };
+  $("#btnDeleteVehicle").onclick = async () => {
+    if (!confirm(`Kas kustutada auto ${v.plate} nimekirjast? Kustub ka selle auto remondiajalugu.`)) return;
+    await api(`/api/vehicles/${v.id}`, { method: "DELETE" });
+    closeModal("vehicleDetailModal");
+    showToast(`Auto ${v.plate} kustutatud`);
+    await refreshAll();
   };
   $("#editVehicleForm").onsubmit = async (e) => {
     e.preventDefault();
