@@ -772,7 +772,8 @@ async function openOrderDetail(orderId) {
                   <option value="worker" ${w.master_role === "worker" ? "selected" : ""}>${esc(workerName)}</option>
                   <option value="owner" ${w.master_role === "owner" ? "selected" : ""}>${esc(ownerName)}</option>
                 </select>
-                <strong>${money(w.price)}</strong>
+                <input type="number" class="input" style="width:82px;padding:4px 7px;font-size:13px;text-align:right;font-weight:700;" min="0" step="any" value="${w.price}" data-work-price="${w.id}" title="Muuda hinda (€)" />
+                <span class="muted">€</span>
                 <button class="btn btn-danger btn-sm" data-del-work="${w.id}">✕</button>
               </div>
             </div>`
@@ -783,7 +784,7 @@ async function openOrderDetail(orderId) {
       </div>
       <form id="addWorkForm" class="inline-form">
         <input type="text" name="title" class="input" placeholder="Töö nimetus (nt Piduriklotside vahetus)" required />
-        <input type="number" name="price" class="input" placeholder="Hind €" min="0" step="any" required />
+        <input type="number" name="price" class="input" placeholder="Hind € (võib hiljem)" min="0" step="any" />
         <select name="master_role" class="input">
           <option value="worker" ${state.operator === "worker" ? "selected" : ""}>${esc(workerName)}</option>
           <option value="owner" ${state.operator === "owner" ? "selected" : ""}>${esc(ownerName)}</option>
@@ -1808,6 +1809,15 @@ function bindEvents() {
       await refreshAll();
       return;
     }
+    if (e.target.matches("[data-work-price]")) {
+      await api(`/api/works/${e.target.dataset.workPrice}`, {
+        method: "PUT",
+        body: JSON.stringify({ price: Number(e.target.value || 0) }),
+      });
+      await openOrderDetail(state.currentOrderId);
+      await refreshAll();
+      return;
+    }
     if (e.target.matches("[data-part-status]")) {
       await api(`/api/parts/${e.target.dataset.partStatus}`, {
         method: "PUT",
@@ -1944,11 +1954,14 @@ async function openCheckoutModal(orderId, isDebtSettlement = false) {
   const clientName = [o.last_name, o.first_name].filter(Boolean).join(" ") || "Klient märkimata";
 
   $("#checkoutSubtitle").textContent = `${o.plate} • ${o.make_model || "Auto"} • ${clientName}`;
+  const worksLines = (o.works || []).map((w) => `${esc(w.title)} (${money(w.price)})`).join(", ");
   $("#checkoutBreakdown").innerHTML = `
     <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;">
       <span>Töid: <strong>${(o.works || []).length}</strong> (praegu: ${money(o.works_total)})</span>
       <span>Varuosad kliendile: <strong>${money(o.parts_sell_total)}</strong></span>
     </div>
+    ${o.complaint ? `<div class="muted" style="margin-top:6px;"><strong>Mure / dikteeritud:</strong> ${esc(o.complaint)}</div>` : ""}
+    ${worksLines ? `<div class="muted" style="margin-top:4px;"><strong>Tööd:</strong> ${worksLines}</div>` : ""}
   `;
 
   $("#checkoutMasterRole").innerHTML = `
