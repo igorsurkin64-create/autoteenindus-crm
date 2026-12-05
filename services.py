@@ -83,6 +83,39 @@ def update_settings(payload: dict[str, Any], db_path: Path | str = DEFAULT_DB_PA
         conn.close()
 
 
+def search_clients(query: str = "", db_path: Path | str = DEFAULT_DB_PATH) -> list[dict[str, Any]]:
+    conn = get_connection(db_path)
+    try:
+        q = query.strip()
+        sql = """
+            SELECT
+                c.*,
+                COUNT(v.id) AS vehicles_count,
+                GROUP_CONCAT(v.plate, ', ') AS plates
+            FROM clients c
+            LEFT JOIN vehicles v ON v.client_id = c.id
+        """
+        if q:
+            like = f"%{q}%"
+            rows = conn.execute(
+                sql
+                + """
+                WHERE UPPER(c.last_name) LIKE UPPER(?)
+                   OR UPPER(c.first_name) LIKE UPPER(?)
+                   OR c.phone LIKE ?
+                GROUP BY c.id
+                ORDER BY c.id DESC
+                LIMIT 20
+                """,
+                (like, like, like),
+            ).fetchall()
+        else:
+            rows = conn.execute(sql + " GROUP BY c.id ORDER BY c.id DESC LIMIT 50").fetchall()
+        return rows_to_dicts(rows)
+    finally:
+        conn.close()
+
+
 def search_vehicles(query: str = "", db_path: Path | str = DEFAULT_DB_PATH) -> list[dict[str, Any]]:
     conn = get_connection(db_path)
     try:
@@ -95,6 +128,7 @@ def search_vehicles(query: str = "", db_path: Path | str = DEFAULT_DB_PATH) -> l
                 c.first_name,
                 c.phone,
                 c.notes AS client_notes,
+                (SELECT COUNT(*) FROM vehicles v2 WHERE v2.client_id = c.id) AS client_vehicles_count,
                 COUNT(o.id) AS orders_count,
                 MAX(o.scheduled_date) AS last_visit_date
             FROM vehicles v
@@ -159,6 +193,11 @@ def get_vehicle_detail(vehicle_id: int, db_path: Path | str = DEFAULT_DB_PATH) -
             (vehicle_id,),
         ).fetchall()
         vehicle["orders"] = _enrich_orders(conn, rows_to_dicts(order_rows))
+        other_rows = conn.execute(
+            "SELECT id, plate, make_model FROM vehicles WHERE client_id = ? AND id != ? ORDER BY id ASC",
+            (vehicle["client_id"], vehicle_id),
+        ).fetchall()
+        vehicle["other_vehicles"] = rows_to_dicts(other_rows)
         return vehicle
     finally:
         conn.close()
@@ -210,11 +249,26 @@ def upsert_vehicle_and_client(
             )
         return vehicle_id
 
-    cur_client = conn.execute(
-        "INSERT INTO clients (last_name, first_name, phone, notes) VALUES (?, ?, ?, ?)",
-        (last_name, first_name, phone, str(data.get("client_notes", "")).strip()),
-    )
-    client_id = cur_client.lastrowid
+    client_id_raw = data.get("client_id")
+    client_id: int | None = int(client_id_raw) if str(client_id_raw or "").strip().isdigit() else None
+
+    if not client_id and phone:
+        norm_phone = "".join(ch for ch in phone if ch.isdigit())
+        if len(norm_phone) >= 6:
+            all_clients = conn.execute("SELECT id, phone FROM clients WHERE phone != ''").fetchall()
+            for cl in all_clients:
+                cl_digits = "".join(ch for ch in str(cl["phone"]) if ch.isdigit())
+                if cl_digits and cl_digits == norm_phone:
+                    client_id = int(cl["id"])
+                    break
+
+    if not client_id:
+        cur_client = conn.execute(
+            "INSERT INTO clients (last_name, first_name, phone, notes) VALUES (?, ?, ?, ?)",
+            (last_name, first_name, phone, str(data.get("client_notes", "")).strip()),
+        )
+        client_id = int(cur_client.lastrowid)
+
     cur_vehicle = conn.execute(
         """
         INSERT INTO vehicles (client_id, plate, plate_normalized, make_model, vin, notes)

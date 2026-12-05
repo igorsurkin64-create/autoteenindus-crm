@@ -893,7 +893,7 @@ async function loadVehicles() {
           </div>
           <div style="font-weight:700;">${esc(v.make_model || "Mark märkimata")}</div>
           <div class="card-meta">
-            <span>👤 ${esc(clientName)}</span>
+            <span>👤 ${esc(clientName)}${v.client_vehicles_count > 1 ? ` <span class="pill" style="margin-left:4px;">${v.client_vehicles_count} autot</span>` : ""}</span>
             ${v.phone ? `<span>📞 ${esc(v.phone)}</span>` : ""}
           </div>
           ${v.next_visit_notes ? `<div class="alert-next-visit" style="margin:0;padding:6px 9px;font-size:12px;">⚠️ ${esc(v.next_visit_notes)}</div>` : ""}
@@ -921,7 +921,23 @@ async function openVehicleDetail(vehicleId) {
       <button class="btn btn-primary btn-sm" id="btnVehSearchParts">🔍 Otsi varuosi</button>
       <button class="btn btn-secondary btn-sm" id="btnVehMnt">🇪🇪 MNT kontroll</button>
       <button class="btn btn-secondary btn-sm" id="btnVehNewOrder">+ Uus broneering</button>
+      <button class="btn btn-secondary btn-sm" id="btnVehAddSecondCar">+ Lisa kliendile teine auto</button>
     </div>
+
+    ${
+      v.other_vehicles && v.other_vehicles.length
+        ? `<div class="busy-slots-box" style="margin-bottom:12px;">
+            <strong>Selle kliendi teised autod:</strong>
+            <div class="busy-chips">
+              ${v.other_vehicles
+                .map(
+                  (ov) => `<button type="button" class="chip-btn" data-open-vehicle="${ov.id}">${esc(ov.plate)} (${esc(ov.make_model || "Auto")})</button>`
+                )
+                .join("")}
+            </div>
+          </div>`
+        : ""
+    }
 
     <form id="editVehicleForm" class="form-stack">
       <div class="form-row">
@@ -994,6 +1010,15 @@ async function openVehicleDetail(vehicleId) {
   $("#btnVehNewOrder").onclick = () => {
     closeModal("vehicleDetailModal");
     openNewOrderModalPrefilled(v);
+  };
+  $("#btnVehAddSecondCar").onclick = () => {
+    closeModal("vehicleDetailModal");
+    openNewOrderModalPrefilled(null, null, {
+      client_id: v.client_id,
+      last_name: v.last_name,
+      first_name: v.first_name,
+      phone: v.phone,
+    });
   };
   $("#editVehicleForm").onsubmit = async (e) => {
     e.preventDefault();
@@ -1180,9 +1205,11 @@ async function loadBusySlotsForNewOrder() {
   `;
 }
 
-function openNewOrderModalPrefilled(vehicle = null, presetDate = null) {
+function openNewOrderModalPrefilled(vehicle = null, presetDate = null, clientOnly = null) {
   const form = $("#newOrderForm");
   form.reset();
+  $("#newOrderClientId").value = "";
+  $("#clientMatchHint").hidden = true;
   $("#plateLookupHint").textContent = "";
   $("#newOrderNextVisitAlert").hidden = true;
   $("#newOrderDate").value = presetDate || state.today;
@@ -1198,6 +1225,14 @@ function openNewOrderModalPrefilled(vehicle = null, presetDate = null) {
   $("#newOrderQuickWorks").innerHTML = getQuickWorks().map(
     (p, idx) => `<button type="button" class="chip-btn" data-new-work-idx="${idx}">+ ${esc(p.title)} (${p.price} €)</button>`
   ).join("");
+
+  if (clientOnly) {
+    $("#newOrderClientId").value = clientOnly.client_id || "";
+    $("#newOrderLastName").value = clientOnly.last_name || "";
+    $("#newOrderFirstName").value = clientOnly.first_name || "";
+    $("#newOrderPhone").value = clientOnly.phone || "";
+    $("#plateLookupHint").textContent = "Valitud olemasolev klient — sisesta uue auto number";
+  }
 
   if (vehicle) {
     $("#newOrderPlate").value = vehicle.plate || "";
@@ -1319,6 +1354,44 @@ function bindEvents() {
       }
     }, 250);
   });
+
+  // Client lookup when typing name or phone for a new car
+  let clientTimer;
+  const triggerClientLookup = () => {
+    clearTimeout(clientTimer);
+    if ($("#newOrderClientId").value) return;
+    const q = ($("#newOrderPhone").value || $("#newOrderLastName").value || $("#newOrderFirstName").value).trim();
+    if (q.length < 3) {
+      $("#clientMatchHint").hidden = true;
+      return;
+    }
+    clientTimer = setTimeout(async () => {
+      const clients = await api(`/api/clients?q=${encodeURIComponent(q)}`);
+      if (!clients.length) {
+        $("#clientMatchHint").hidden = true;
+        return;
+      }
+      const c = clients[0];
+      const name = [c.last_name, c.first_name].filter(Boolean).join(" ") || "Klient";
+      $("#clientMatchHint").innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span>👤 Leitud klient: <strong>${esc(name)}</strong> ${c.phone ? `(${esc(c.phone)})` : ""} ${c.plates ? `• Autod: ${esc(c.plates)}` : ""}</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnUseMatchedClient">Seo kliendiga</button>
+        </div>
+      `;
+      $("#clientMatchHint").hidden = false;
+      $("#btnUseMatchedClient").onclick = () => {
+        $("#newOrderClientId").value = c.id;
+        $("#newOrderLastName").value = c.last_name || "";
+        $("#newOrderFirstName").value = c.first_name || "";
+        $("#newOrderPhone").value = c.phone || "";
+        $("#clientMatchHint").hidden = true;
+        showToast(`Seotud kliendiga: ${name}`);
+      };
+    }, 280);
+  };
+  $("#newOrderLastName").addEventListener("input", triggerClientLookup);
+  $("#newOrderPhone").addEventListener("input", triggerClientLookup);
 
   $("#newOrderDate").addEventListener("change", () => {
     loadBusySlotsForNewOrder();

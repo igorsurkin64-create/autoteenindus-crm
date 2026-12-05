@@ -147,6 +147,21 @@
       return { ok: true, message: "Demo-režiim (GitHub Pages): uuendused tulevad automaatselt!" };
     }
 
+    if (path === "/api/clients" && method === "GET") {
+      const q = (qs.get("q") || "").trim().toLowerCase();
+      const seen = new Map();
+      for (const v of db.vehicles) {
+        const key = `${v.last_name}|${v.first_name}|${v.phone}`;
+        if (!seen.has(key)) {
+          seen.set(key, { id: v.client_id || v.id, last_name: v.last_name, first_name: v.first_name, phone: v.phone, plates: [] });
+        }
+        seen.get(key).plates.push(v.plate);
+      }
+      return Array.from(seen.values())
+        .filter((c) => !q || (c.last_name || "").toLowerCase().includes(q) || (c.first_name || "").toLowerCase().includes(q) || (c.phone || "").toLowerCase().includes(q))
+        .map((c) => ({ ...c, plates: c.plates.join(", ") }));
+    }
+
     if (path === "/api/vehicles" && method === "GET") {
       const q = (qs.get("q") || "").trim().toLowerCase();
       const qNorm = normPlate(q).toLowerCase();
@@ -164,6 +179,7 @@
         })
         .map((v) => ({
           ...v,
+          client_vehicles_count: db.vehicles.filter((x) => (x.client_id || x.id) === (v.client_id || v.id)).length,
           orders_count: db.orders.filter((o) => o.vehicle_id === v.id).length,
         }));
     }
@@ -185,8 +201,11 @@
         });
         saveDb(db);
       }
+      const cid = v.client_id || v.id;
       return {
         ...v,
+        client_id: cid,
+        other_vehicles: db.vehicles.filter((x) => (x.client_id || x.id) === cid && x.id !== vid),
         orders: db.orders.filter((o) => o.vehicle_id === vid).map((o) => enrichOrder(db, o)),
       };
     }

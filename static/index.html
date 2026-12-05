@@ -211,6 +211,7 @@
         <button class="icon-btn" data-close="newOrderModal">✕</button>
       </div>
       <form id="newOrderForm" class="form-stack">
+        <input type="hidden" name="client_id" id="newOrderClientId" value="" />
         <div id="newOrderNextVisitAlert" class="alert-next-visit" hidden></div>
         <div class="form-row">
           <label class="field">
@@ -233,6 +234,7 @@
             <input type="text" name="first_name" id="newOrderFirstName" class="input" placeholder="Andres" />
           </label>
         </div>
+        <div id="clientMatchHint" class="alert-next-visit" hidden></div>
         <div class="form-row">
           <label class="field">
             <span>Telefon</span>

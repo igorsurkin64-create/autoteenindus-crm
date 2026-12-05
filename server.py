@@ -31,6 +31,7 @@ from services import (
     list_orders,
     list_parts,
     reset_all_data,
+    search_clients,
     search_vehicles,
     update_order,
     update_part,
@@ -124,6 +125,11 @@ class AppHandler(BaseHTTPRequestHandler):
 
             if path == "/api/settings":
                 self._send_json(get_settings(self.db_path))
+                return
+
+            if path == "/api/clients":
+                q = qs.get("q", [""])[0]
+                self._send_json(search_clients(q, self.db_path))
                 return
 
             if path == "/api/vehicles":

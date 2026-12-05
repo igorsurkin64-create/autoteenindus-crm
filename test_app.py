@@ -121,6 +121,36 @@ class AutoServiceAppTests(unittest.TestCase):
             self.assertEqual(resp.status, 200)
             self.assertIn("Autoteenindus", html)
 
+    def test_multiple_vehicles_per_client(self) -> None:
+        _, o1 = self._req(
+            "POST",
+            "/api/orders",
+            {
+                "plate": "111 AAA",
+                "last_name": "Tamm",
+                "first_name": "Andres",
+                "phone": "+372 5111 2222",
+                "make_model": "VW Golf",
+                "scheduled_date": "2026-12-05",
+            },
+        )
+        _, o2 = self._req(
+            "POST",
+            "/api/orders",
+            {
+                "plate": "222 BBB",
+                "last_name": "Tamm",
+                "first_name": "Andres",
+                "phone": "+37251112222",
+                "make_model": "Audi A6",
+                "scheduled_date": "2026-12-05",
+            },
+        )
+        self.assertEqual(o1["client_id"], o2["client_id"])
+        _, v1 = self._req("GET", f"/api/vehicles/{o1['vehicle_id']}")
+        self.assertEqual(len(v1["other_vehicles"]), 1)
+        self.assertEqual(v1["other_vehicles"][0]["plate"], "222 BBB")
+
 
 if __name__ == "__main__":
     unittest.main()
