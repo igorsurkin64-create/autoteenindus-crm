@@ -48,6 +48,6 @@ Lühike juhend programmi proovimiseks ja igapäevaseks kasutamiseks.
 
 ## 9. Kui programm meeldib — kaks kasutusvõimalust
 - **Tasuta variant (Sinu sülearvutis):** programm ja andmebaas töötavad Sinu enda arvutis ilma kuutasuta. Kui hiljem on vaja midagi parandada või funktsioone juurde lisada, hoiame ühendust ning tuleme ja teeme uuendused ära. Telefonist ligipääsuks peab sülearvuti töötama.
-- **Pilveserveri variant (u 5 € kuus, server Soomes):** programm koos Sinu andmebaasiga asub turvalises parooliga kaitstud serveris Soomes. Sülearvuti võib igal ajal välja lülitada — programm töötab 24/7 nii arvutist kui telefonist igas kohas, paigaldub ühe klikiga ja kõik uuendused tulevad automaatselt.
+- **Pilveserveri variant (u 5 € kuus, server Soomes):** programm koos Sinu andmebaasiga asub turvalises parooliga kaitstud serveris Soomes. Sülearvuti võib igal ajal välja lülitada — programm töötab 24/7 nii arvutist kui telefonist igas kohas, paigaldub ühe klikiga ning kõik Sinu soovid ja parandused saan kiiresti kodust kaugteel ära teha (ilma kohale tulemata) — uuendused ilmuvad automaatselt.
 
 *Vaata kõik rahulikult läbi, proovi julgelt ja anna teada, kuidas tundub ning mida tahaksid veel juurde!*
