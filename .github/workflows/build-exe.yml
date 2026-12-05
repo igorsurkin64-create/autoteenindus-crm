@@ -14,7 +14,9 @@ jobs:
         with:
           python-version: "3.10"
       - name: Run tests
-        run: python -m unittest -v test_app.py
+        run: python -m unittest discover -s tests -t .
+      - name: Check docs build
+        run: python tools/build_docs.py
       - name: Install PyInstaller
         run: pip install pyinstaller
       - name: Build Autoteenindus.exe

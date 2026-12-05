@@ -117,20 +117,51 @@
     const path = parsed.pathname;
     const qs = parsed.searchParams;
 
+    // --- role handling (demo only: the real server enforces this with an HttpOnly session cookie) ---
+    const role = () => sessionStorage.getItem("demo_role") === "owner" ? "owner" : "worker";
+    const fail = (message, status) => Object.assign(new Error(message), { status });
+    const OWNER_ONLY = [
+      ["PUT", /^\/api\/settings$/], ["POST", /^\/api\/reset$/], ["GET", /^\/api\/reports$/],
+      ["GET", /^\/api\/stats$/], ["DELETE", /^\/api\/vehicles\/\d+$/],
+    ];
+    if (OWNER_ONLY.some(([m, re]) => m === method && re.test(path)) && role() !== "owner") {
+      throw fail("Vajalik omaniku sisselogimine", 403);
+    }
+    const pinIsDefault = () => (db.settings.owner_pin || "1234") === "1234";
+    const me = () => ({ role: role(), ...(role() === "owner" ? { pin_is_default: pinIsDefault() } : {}) });
+    const visibleSettings = () => {
+      const { owner_pin, ...rest } = db.settings;
+      if (role() !== "owner") delete rest.worker_percent;
+      return rest;
+    };
+
+    if (path === "/api/me" && method === "GET") return me();
+    if (path === "/api/login" && method === "POST") {
+      if (String(body.pin || "") !== (db.settings.owner_pin || "1234")) throw fail("Vale PIN-kood", 401);
+      sessionStorage.setItem("demo_role", "owner");
+      return me();
+    }
+    if (path === "/api/logout" && method === "POST") {
+      sessionStorage.removeItem("demo_role");
+      return { role: "worker" };
+    }
+
     if (path === "/api/bootstrap" && method === "GET") {
-      return {
-        today: todayIso(),
-        settings: db.settings,
-        active_orders: db.orders.filter((o) => o.status !== "completed").map((o) => enrichOrder(db, o)),
-      };
+      return { today: todayIso(), settings: visibleSettings(), ...me() };
     }
 
     if (path === "/api/settings") {
       if (method === "PUT") {
-        Object.assign(db.settings, body);
+        const { owner_pin, ...rest } = body;
+        Object.assign(db.settings, rest);
+        if (owner_pin && String(owner_pin).trim()) {
+          if (String(owner_pin).trim().length < 4) throw fail("PIN peab olema vähemalt 4 märki", 400);
+          if (String(owner_pin).trim() === "1234") throw fail("Vali mõni muu PIN kui vaikimisi 1234", 400);
+          db.settings.owner_pin = String(owner_pin).trim();
+        }
         saveDb(db);
       }
-      return db.settings;
+      return visibleSettings();
     }
 
     if (path === "/api/reset" && method === "POST") {
@@ -141,10 +172,6 @@
       db.photos = [];
       saveDb(db);
       return { ok: true };
-    }
-
-    if (path === "/api/git-update" && method === "POST") {
-      return { ok: true, message: "Demo-režiim (GitHub Pages): uuendused tulevad automaatselt!" };
     }
 
     if (path === "/api/clients" && method === "GET") {
@@ -272,8 +299,34 @@
         payment_status: "paid",
       };
       db.orders.push(order);
+      for (const w of Array.isArray(body.works) ? body.works : []) {
+        db.works.push({
+          id: db.nextIds.work++, order_id: order.id, title: w.title, price: Number(w.price || 0),
+          master_role: w.master_role || order.master_role, done: w.done ? 1 : 0,
+        });
+      }
       saveDb(db);
       return enrichOrder(db, order);
+    }
+
+    const checkoutMatch = path.match(/^\/api\/orders\/(\d+)\/checkout$/);
+    if (checkoutMatch && method === "POST") {
+      const o = db.orders.find((x) => x.id === Number(checkoutMatch[1]));
+      if (!o) throw fail("Tellimust ei leitud", 404);
+      if (o.status === "completed" && o.payment_status === "paid") throw fail("Tellimus on juba väljastatud ja makstud", 400);
+      const current = db.works.filter((w) => w.order_id === o.id).reduce((s, w) => s + Number(w.price || 0), 0);
+      const diff = Math.round((Number(body.works_amount || 0) - current) * 100) / 100;
+      if (Math.abs(diff) >= 0.01) {
+        db.works.push({
+          id: db.nextIds.work++, order_id: o.id, title: body.adjustment_title || "Korrektuur", price: diff,
+          master_role: body.master_role || o.master_role, done: 1,
+        });
+      }
+      o.status = "completed";
+      o.payment_method = body.payment_method;
+      o.payment_status = body.payment_method === "debt" ? "unpaid" : "paid";
+      saveDb(db);
+      return enrichOrder(db, o);
     }
 
     const parts = path.split("/").filter(Boolean);

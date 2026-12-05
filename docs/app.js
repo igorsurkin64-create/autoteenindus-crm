@@ -42,7 +42,8 @@ const state = {
   today: "",
   settings: {},
   theme: localStorage.getItem("sto_theme") || "dark",
-  operator: sessionStorage.getItem("sto_operator") || "worker",
+  operator: "worker", // always taken from the server session (/api/me), never from browser storage
+  pinIsDefault: false,
   ordersView: "active",
   ordersDate: "",
   weekStart: "",
@@ -61,7 +62,8 @@ function esc(str) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function money(val) {
@@ -90,9 +92,35 @@ function showToast(msg) {
   }, 3200);
 }
 
-async function api(url, options = {}) {
-  return window.demoApi(url, options);
+class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
 }
+
+async function api(url, options = {}) {
+  if (window.demoApi) return window.demoApi(url, options); // GitHub Pages demo: in-browser fake backend
+  const res = await fetch(url, {
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    credentials: "same-origin",
+    ...options,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 403 && state.operator === "owner") {
+      await syncRole(); // the owner session expired: drop back to the worker view
+    }
+    throw new ApiError(data.error || `Viga ${res.status}`, res.status);
+  }
+  return data;
+}
+
+// Surface any failed action as a toast instead of failing silently in the console.
+window.addEventListener("unhandledrejection", (event) => {
+  event.preventDefault();
+  showToast(event.reason?.message || "Midagi läks valesti");
+});
 
 async function copyText(text) {
   if (!text) return false;
@@ -187,6 +215,51 @@ function applyOperatorMode() {
 
   const statsBtn = $("#btnOpenStats");
   if (statsBtn) statsBtn.hidden = isWorker;
+
+  const pinWarning = $("#pinWarning");
+  if (pinWarning) pinWarning.hidden = isWorker || !state.pinIsDefault;
+}
+
+// The role lives on the server (HttpOnly session cookie). The browser only mirrors it.
+async function syncRole() {
+  const previous = state.operator;
+  const me = await api("/api/me");
+  state.operator = me.role;
+  state.pinIsDefault = Boolean(me.pin_is_default);
+  if (previous === "owner" && me.role === "worker") {
+    showToast("Omaniku sessioon aegus — sisesta PIN uuesti");
+    state.settings = await api("/api/settings");
+  }
+  applyOperatorMode();
+  return previous !== me.role;
+}
+
+function askOwnerPin() {
+  return new Promise((resolve) => {
+    const form = $("#pinForm");
+    const input = $("#pinInput");
+    form.reset();
+    $("#pinError").textContent = "";
+    openModal("pinModal");
+    input.focus();
+    const finish = (value) => {
+      form.onsubmit = null;
+      $("#btnPinCancel").onclick = null;
+      closeModal("pinModal");
+      resolve(value);
+    };
+    $("#btnPinCancel").onclick = () => finish(null);
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      try {
+        await api("/api/login", { method: "POST", body: JSON.stringify({ pin: input.value }) });
+        finish(true);
+      } catch (err) {
+        $("#pinError").textContent = err.message;
+        input.select();
+      }
+    };
+  });
 }
 
 function updateShiftHint() {
@@ -200,6 +273,8 @@ async function loadBootstrap() {
   const data = await api("/api/bootstrap");
   state.today = data.today;
   state.settings = data.settings;
+  state.operator = data.role;
+  state.pinIsDefault = Boolean(data.pin_is_default);
   if (!state.ordersDate) state.ordersDate = data.today;
 
   $("#serviceTitle").textContent = state.settings.service_name || "Autoteenindus (1 tõstuk)";
@@ -252,13 +327,16 @@ function renderSettingsQuickWorks() {
 }
 
 async function loadKpiStrip() {
+  const isOwner = state.operator === "owner";
   const [todayOrders, todayReport, partsToOrder] = await Promise.all([
     api(`/api/orders?date=${encodeURIComponent(state.today)}`),
-    api(`/api/reports?from=${encodeURIComponent(state.today)}&to=${encodeURIComponent(state.today)}`),
+    // Revenue is owner-only on the server, so the worker view never even requests it.
+    isOwner ? api(`/api/reports?from=${encodeURIComponent(state.today)}&to=${encodeURIComponent(state.today)}`) : null,
     api("/api/parts?status=to_order&active=1"),
   ]);
   const onLift = todayOrders.find((o) => o.status === "on_lift") || null;
   const partsCount = partsToOrder.length;
+  const completedToday = todayOrders.filter((o) => o.status === "completed").length;
 
   $("#kpiStrip").innerHTML = `
     <div class="kpi-card ${onLift ? "kpi-amber" : "kpi-green"}">
@@ -269,7 +347,7 @@ async function loadKpiStrip() {
     <div class="kpi-card kpi-blue">
       <div class="kpi-label">Tänased autod</div>
       <div class="kpi-value">${todayOrders.length}</div>
-      <div class="kpi-sub">Väljastatud: ${todayReport.orders_completed}</div>
+      <div class="kpi-sub">Väljastatud: ${completedToday}</div>
     </div>
     <div class="kpi-card ${partsCount > 0 ? "kpi-red" : "kpi-green"}">
       <div class="kpi-label">Tellida varuosi</div>
@@ -277,7 +355,7 @@ async function loadKpiStrip() {
       <div class="kpi-sub">${partsCount > 0 ? "Ootab tellimist" : "Kõik tellitud"}</div>
     </div>
     ${
-      state.operator === "owner"
+      isOwner
         ? `<div class="kpi-card kpi-green">
             <div class="kpi-label">Tänane käive</div>
             <div class="kpi-value">${money(todayReport.total_revenue)}</div>
@@ -423,7 +501,7 @@ function renderLiftBanner(orders) {
     banner.innerHTML = `
       <div class="lift-free">
         <span>Tõstuk on hetkel vaba. Valige auto järjekorrast või lisage uus broneering.</span>
-        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('btnNewOrder').click()">+ Lisa auto</button>
+        <button class="btn btn-secondary btn-sm" data-new-order>+ Lisa auto</button>
       </div>`;
     return;
   }
@@ -502,7 +580,7 @@ function renderOrdersList(orders) {
 
           <div class="card-meta">
             <span>👤 ${esc(clientName)}</span>
-            ${o.phone ? `<a class="phone-link" href="tel:${esc(o.phone)}" onclick="event.stopPropagation()">📞 ${esc(o.phone)}</a>` : ""}
+            ${o.phone ? `<a class="phone-link" href="tel:${esc(o.phone)}">📞 ${esc(o.phone)}</a>` : ""}
           </div>
 
           ${o.complaint ? `<div class="muted">${esc(o.complaint)}</div>` : ""}
@@ -917,7 +995,7 @@ async function openVehicleDetail(vehicleId) {
       <button class="btn btn-secondary btn-sm" id="btnVehMnt">🇪🇪 MNT kontroll</button>
       <button class="btn btn-secondary btn-sm" id="btnVehNewOrder">+ Uus broneering</button>
       <button class="btn btn-secondary btn-sm" id="btnVehAddSecondCar">+ Lisa kliendile teine auto</button>
-      <button class="btn btn-danger btn-sm" id="btnDeleteVehicle" style="margin-left:auto;">🗑️ Kustuta auto</button>
+      ${state.operator === "owner" ? `<button class="btn btn-danger btn-sm" id="btnDeleteVehicle" style="margin-left:auto;">🗑️ Kustuta auto</button>` : ""}
     </div>
 
     ${
@@ -1016,7 +1094,7 @@ async function openVehicleDetail(vehicleId) {
       phone: v.phone,
     });
   };
-  $("#btnDeleteVehicle").onclick = async () => {
+  if ($("#btnDeleteVehicle")) $("#btnDeleteVehicle").onclick = async () => {
     if (!confirm(`Kas kustutada auto ${v.plate} nimekirjast? Kustub ka selle auto remondiajalugu.`)) return;
     await api(`/api/vehicles/${v.id}`, { method: "DELETE" });
     closeModal("vehicleDetailModal");
@@ -1285,26 +1363,23 @@ function bindEvents() {
     openStatsModal(Number(btn.dataset.days));
   });
 
-  // Operator switch
+  // Operator switch: the role is enforced by the server session (PIN is verified there, never in the browser).
   $("#operatorToggle").addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-op]");
-    if (!btn) return;
-    const nextOp = btn.dataset.op;
-    const pin = (state.settings.owner_pin || "").trim();
-    if (nextOp === "owner" && pin && state.operator !== "owner") {
-      const entered = prompt("Sisesta omaniku PIN-kood:");
-      if (entered !== pin) {
-        showToast("Vale PIN-kood");
-        return;
-      }
+    if (!btn || btn.dataset.op === state.operator) return;
+    if (btn.dataset.op === "owner") {
+      if (!(await askOwnerPin())) return;
+      await syncRole();
+    } else {
+      await api("/api/logout", { method: "POST", body: "{}" });
+      state.operator = "worker";
+      state.pinIsDefault = false;
     }
-    state.operator = nextOp;
-    sessionStorage.setItem("sto_operator", nextOp);
+    state.settings = await api("/api/settings");
+    fillSettingsForm();
     applyOperatorMode();
-    await loadKpiStrip();
-    if ($(".tab.active")?.dataset.tab === "reports") {
-      await loadReports();
-    }
+    updateShiftHint();
+    await refreshAll();
   });
 
   // Tabs
@@ -1448,21 +1523,17 @@ function bindEvents() {
     e.preventDefault();
     const fd = new FormData(e.target);
     const payload = Object.fromEntries(fd.entries());
+    // Initial works travel with the order so it is created atomically (all or nothing).
+    payload.works = state.newOrderWorks.map((w) => ({
+      title: w.title,
+      price: w.price,
+      master_role: payload.master_role || state.operator,
+      done: false,
+    }));
     const created = await api("/api/orders", {
       method: "POST",
       body: JSON.stringify(payload),
     });
-    for (const w of state.newOrderWorks) {
-      await api(`/api/orders/${created.id}/works`, {
-        method: "POST",
-        body: JSON.stringify({
-          title: w.title,
-          price: w.price,
-          master_role: payload.master_role || state.operator || "worker",
-          done: false,
-        }),
-      });
-    }
     closeModal("newOrderModal");
     showToast(`Broneering loodud: ${created.plate}`);
     await refreshAll();
@@ -1520,12 +1591,6 @@ function bindEvents() {
     await refreshAll();
   });
 
-  $("#btnGitUpdate").addEventListener("click", async () => {
-    showToast("Kontrollime uuendusi GitHubist...");
-    const res = await api("/api/git-update", { method: "POST", body: "{}" });
-    showToast(res.message || "Uuendatud! Värskendage lehte (F5).");
-  });
-
   $("#addQuickWorkForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -1551,6 +1616,11 @@ function bindEvents() {
     }
     if (e.target.classList.contains("modal-backdrop")) {
       e.target.hidden = true;
+      return;
+    }
+    if (e.target.closest("a.phone-link")) return; // let the browser dial, do not open the order card
+    if (e.target.closest("[data-new-order]")) {
+      openNewOrderModalPrefilled();
       return;
     }
 
@@ -1887,33 +1957,17 @@ async function openCheckoutModal(orderId, isDebtSettlement = false) {
     e.preventDefault();
     const targetWorks = Math.max(0, Number($("#checkoutWorksAmount").value || 0));
     const diff = Math.round((targetWorks - Number(o.works_total || 0)) * 100) / 100;
-    const masterRole = $("#checkoutMasterRole").value;
-    const paymentMethod = $("#checkoutPaymentMethod").value;
+    const adjustmentTitle =
+      o.works.length === 0 ? "Remonditööd" : diff > 0 ? "Lisatööd (väljastamisel)" : "Allahindlus / korrigeerimine";
 
-    if (Math.abs(diff) >= 0.01) {
-      const title =
-        o.works.length === 0
-          ? "Remonditööd"
-          : diff > 0
-          ? "Lisatööd (väljastamisel)"
-          : "Allahindlus / korrigeerimine";
-      await api(`/api/orders/${o.id}/works`, {
-        method: "POST",
-        body: JSON.stringify({
-          title,
-          price: diff,
-          master_role: masterRole,
-          done: true,
-        }),
-      });
-    }
-
-    const updated = await api(`/api/orders/${o.id}`, {
-      method: "PUT",
+    // One atomic server call: adjust the works total, set the payment and close the order.
+    const updated = await api(`/api/orders/${o.id}/checkout`, {
+      method: "POST",
       body: JSON.stringify({
-        status: "completed",
-        payment_method: paymentMethod,
-        payment_status: paymentMethod === "debt" ? "unpaid" : "paid",
+        works_amount: targetWorks,
+        master_role: $("#checkoutMasterRole").value,
+        payment_method: $("#checkoutPaymentMethod").value,
+        adjustment_title: adjustmentTitle,
       }),
     });
 
@@ -1934,3 +1988,9 @@ bindEvents();
 loadBootstrap().catch((err) => {
   showToast(err.message);
 });
+
+// Reflect an expired owner session without waiting for the next click. /api/me does not renew the session.
+setInterval(() => {
+  if (state.operator !== "owner") return;
+  syncRole().then((changed) => changed && refreshAll()).catch(() => {});
+}, 30000);
