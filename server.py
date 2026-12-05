@@ -28,6 +28,7 @@ from services import (
     get_order,
     get_report,
     get_settings,
+    get_statistics,
     get_vehicle_detail,
     list_orders,
     list_parts,
@@ -179,6 +180,11 @@ class AppHandler(BaseHTTPRequestHandler):
                 date_from = qs.get("from", [today])[0]
                 date_to = qs.get("to", [today])[0]
                 self._send_json(get_report(date_from, date_to, self.db_path))
+                return
+
+            if path == "/api/stats":
+                days = int(qs.get("days", ["14"])[0] or 14)
+                self._send_json(get_statistics(days, self.db_path))
                 return
 
             self._send_error_json("Неизвестный маршрут API", HTTPStatus.NOT_FOUND)

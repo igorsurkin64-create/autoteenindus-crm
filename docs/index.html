@@ -26,6 +26,7 @@
 
       <div class="topbar-actions">
         <button class="icon-btn" id="btnThemeToggle" title="Vaheta teemat (hele / tume)">☀️</button>
+        <button class="btn btn-secondary btn-sm" id="btnOpenStats" hidden>📊 Statistika</button>
         <div class="segmented" id="operatorToggle" title="Kes praegu arvutis või telefonis on">
           <button class="seg-btn active" data-op="worker" id="opBtnWorker">Töötaja</button>
           <button class="seg-btn" data-op="owner" id="opBtnOwner">Omanik</button>
@@ -406,6 +407,28 @@
         </div>
         <button type="button" class="btn btn-primary" id="btnNotifyCopy">📋 Kopeeri tekst lõikelauale</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: STATISTICS -->
+  <div class="modal-backdrop" id="statsModal" hidden>
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3>📊 Teeninduse statistika</h3>
+          <div class="muted">Peamised näitajad ja koormus</div>
+        </div>
+        <button class="icon-btn" data-close="statsModal">✕</button>
+      </div>
+      <div class="toolbar compact">
+        <div class="segmented" id="statsPeriodToggle">
+          <button class="seg-btn active" data-days="7">7 päeva</button>
+          <button class="seg-btn" data-days="14">14 päeva</button>
+          <button class="seg-btn" data-days="30">30 päeva</button>
+          <button class="seg-btn" data-days="0">Kogu aeg</button>
+        </div>
+      </div>
+      <div id="statsModalBody"></div>
     </div>
   </div>
 

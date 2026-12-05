@@ -862,3 +862,113 @@ def reset_all_data(db_path: Path | str = DEFAULT_DB_PATH) -> None:
         conn.commit()
     finally:
         conn.close()
+
+
+def get_statistics(days: int = 14, db_path: Path | str = DEFAULT_DB_PATH) -> dict[str, Any]:
+    from datetime import date, timedelta
+
+    conn = get_connection(db_path)
+    try:
+        settings_rows = conn.execute("SELECT key, value FROM settings").fetchall()
+        settings = {r["key"]: r["value"] for r in settings_rows}
+        worker_percent = float(settings.get("worker_percent", "40") or 40)
+
+        today = date.today()
+        if days > 0:
+            date_from = (today - timedelta(days=days - 1)).isoformat()
+            orders = conn.execute(
+                "SELECT id, scheduled_date, status, payment_status FROM orders WHERE scheduled_date >= ?",
+                (date_from,),
+            ).fetchall()
+        else:
+            orders = conn.execute(
+                "SELECT id, scheduled_date, status, payment_status FROM orders"
+            ).fetchall()
+
+        order_ids = [o["id"] for o in orders]
+        by_day: dict[str, dict[str, Any]] = {}
+        chart_days = min(days, 14) if days > 0 else 14
+        for i in range(chart_days - 1, -1, -1):
+            d_iso = (today - timedelta(days=i)).isoformat()
+            by_day[d_iso] = {"date": d_iso, "orders": 0, "revenue": 0.0}
+
+        order_to_day = {o["id"]: o["scheduled_date"] for o in orders}
+        for o in orders:
+            d_iso = o["scheduled_date"]
+            if d_iso in by_day:
+                by_day[d_iso]["orders"] += 1
+
+        worker_works = 0.0
+        owner_works = 0.0
+        parts_cost = 0.0
+        parts_sell = 0.0
+        unpaid_total = 0.0
+        unpaid_ids = {o["id"] for o in orders if o["status"] == "completed" and o["payment_status"] == "unpaid"}
+        work_stats: dict[str, dict[str, Any]] = {}
+
+        if order_ids:
+            placeholders = ",".join("?" for _ in order_ids)
+            works = conn.execute(
+                f"SELECT order_id, title, price, master_role FROM order_works WHERE order_id IN ({placeholders})",
+                order_ids,
+            ).fetchall()
+            for w in works:
+                price = float(w["price"])
+                d_iso = order_to_day.get(w["order_id"])
+                if d_iso in by_day:
+                    by_day[d_iso]["revenue"] += price
+                if w["order_id"] in unpaid_ids:
+                    unpaid_total += price
+                if w["master_role"] == "worker":
+                    worker_works += price
+                else:
+                    owner_works += price
+                t = str(w["title"]).strip()
+                if t not in work_stats:
+                    work_stats[t] = {"title": t, "count": 0, "sum": 0.0}
+                work_stats[t]["count"] += 1
+                work_stats[t]["sum"] += price
+
+            parts = conn.execute(
+                f"SELECT order_id, qty, cost_price, sell_price FROM order_parts WHERE order_id IN ({placeholders})",
+                order_ids,
+            ).fetchall()
+            for p in parts:
+                qty = int(p["qty"])
+                sell = float(p["sell_price"]) * qty
+                parts_cost += float(p["cost_price"]) * qty
+                parts_sell += sell
+                d_iso = order_to_day.get(p["order_id"])
+                if d_iso in by_day:
+                    by_day[d_iso]["revenue"] += sell
+                if p["order_id"] in unpaid_ids:
+                    unpaid_total += sell
+
+        works_total = worker_works + owner_works
+        total_revenue = round(works_total + parts_sell, 2)
+        worker_payout = round(worker_works * (worker_percent / 100.0), 2)
+        owner_net = round(works_total - worker_payout + (parts_sell - parts_cost), 2)
+        avg_check = round(total_revenue / len(orders), 2) if orders else 0.0
+        top_works = sorted(work_stats.values(), key=lambda x: (-x["count"], -x["sum"]))[:5]
+
+        return {
+            "orders_total": len(orders),
+            "orders_completed": sum(1 for o in orders if o["status"] == "completed"),
+            "total_revenue": total_revenue,
+            "avg_check": avg_check,
+            "owner_net": owner_net,
+            "unpaid_total": round(unpaid_total, 2),
+            "worker_works": round(worker_works, 2),
+            "owner_works": round(owner_works, 2),
+            "parts_sell": round(parts_sell, 2),
+            "daily": [
+                {"date": k, "orders": v["orders"], "revenue": round(v["revenue"], 2)}
+                for k, v in by_day.items()
+            ],
+            "top_works": [
+                {"title": w["title"], "count": w["count"], "sum": round(w["sum"], 2)}
+                for w in top_works
+            ],
+        }
+    finally:
+        conn.close()

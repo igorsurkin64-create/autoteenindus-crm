@@ -428,6 +428,71 @@
       };
     }
 
+    if (path === "/api/stats" && method === "GET") {
+      const days = Number(qs.get("days") || 14);
+      const now = new Date();
+      const addDays = (d) => {
+        const dt = new Date(now);
+        dt.setDate(dt.getDate() + d);
+        return dt.toISOString().slice(0, 10);
+      };
+      const dateFrom = days > 0 ? addDays(-(days - 1)) : "0000-01-01";
+      const orders = db.orders.filter((o) => o.scheduled_date >= dateFrom);
+      const ids = new Set(orders.map((o) => o.id));
+      const unpaidIds = new Set(orders.filter((o) => o.status === "completed" && o.payment_status === "unpaid").map((o) => o.id));
+      const pct = Number(db.settings.worker_percent || 40);
+      const chartDays = days > 0 ? Math.min(days, 14) : 14;
+      const byDay = {};
+      for (let i = chartDays - 1; i >= 0; i--) {
+        const dIso = addDays(-i);
+        byDay[dIso] = { date: dIso, orders: 0, revenue: 0 };
+      }
+      const orderToDay = {};
+      for (const o of orders) {
+        orderToDay[o.id] = o.scheduled_date;
+        if (byDay[o.scheduled_date]) byDay[o.scheduled_date].orders++;
+      }
+      let worker_works = 0, owner_works = 0, parts_cost = 0, parts_sell = 0, unpaid_total = 0;
+      const workStats = {};
+      for (const w of db.works) {
+        if (!ids.has(w.order_id)) continue;
+        const price = Number(w.price || 0);
+        const dIso = orderToDay[w.order_id];
+        if (byDay[dIso]) byDay[dIso].revenue += price;
+        if (unpaidIds.has(w.order_id)) unpaid_total += price;
+        if (w.master_role === "worker") worker_works += price;
+        else owner_works += price;
+        if (!workStats[w.title]) workStats[w.title] = { title: w.title, count: 0, sum: 0 };
+        workStats[w.title].count++;
+        workStats[w.title].sum += price;
+      }
+      for (const p of db.parts) {
+        if (!ids.has(p.order_id)) continue;
+        const qty = Number(p.qty || 1);
+        const sell = Number(p.sell_price || 0) * qty;
+        parts_cost += Number(p.cost_price || 0) * qty;
+        parts_sell += sell;
+        const dIso = orderToDay[p.order_id];
+        if (byDay[dIso]) byDay[dIso].revenue += sell;
+        if (unpaidIds.has(p.order_id)) unpaid_total += sell;
+      }
+      const works_total = worker_works + owner_works;
+      const total_revenue = works_total + parts_sell;
+      const worker_payout = Math.round(worker_works * (pct / 100) * 100) / 100;
+      const owner_net = works_total - worker_payout + (parts_sell - parts_cost);
+      const top_works = Object.values(workStats).sort((a, b) => b.count - a.count || b.sum - a.sum).slice(0, 5);
+      return {
+        orders_total: orders.length,
+        orders_completed: orders.filter((o) => o.status === "completed").length,
+        total_revenue,
+        avg_check: orders.length ? Math.round((total_revenue / orders.length) * 100) / 100 : 0,
+        owner_net,
+        unpaid_total,
+        daily: Object.values(byDay),
+        top_works,
+      };
+    }
+
     return {};
   };
 })();

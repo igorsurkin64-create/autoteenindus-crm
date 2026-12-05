@@ -184,6 +184,9 @@ function applyOperatorMode() {
 
   const settingsCard = $("#settingsCard");
   if (settingsCard) settingsCard.hidden = isWorker;
+
+  const statsBtn = $("#btnOpenStats");
+  if (statsBtn) statsBtn.hidden = isWorker;
 }
 
 function updateShiftHint() {
@@ -1269,6 +1272,19 @@ function bindEvents() {
     applyTheme();
   });
 
+  // Statistics modal
+  $("#btnOpenStats").addEventListener("click", () => {
+    $$("#statsPeriodToggle .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.days === "7"));
+    openStatsModal(7);
+  });
+
+  $("#statsPeriodToggle").addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    $$("#statsPeriodToggle .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    openStatsModal(Number(btn.dataset.days));
+  });
+
   // Operator switch
   $("#operatorToggle").addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-op]");
@@ -1712,6 +1728,83 @@ function bindEvents() {
       await refreshAll();
     }
   });
+}
+
+async function openStatsModal(days = 7) {
+  openModal("statsModal");
+  $("#statsModalBody").innerHTML = `<div class="muted">Laeme statistikat...</div>`;
+  const s = await api(`/api/stats?days=${encodeURIComponent(days)}`);
+  const maxRev = Math.max(1, ...s.daily.map((d) => d.revenue));
+  const maxWorkSum = Math.max(1, ...s.top_works.map((w) => w.sum));
+
+  $("#statsModalBody").innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Tellimusi</div>
+        <div class="stat-val">${s.orders_total}</div>
+        <div class="stat-sub">Väljastatud: ${s.orders_completed}</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Keskmine arve</div>
+        <div class="stat-val">${money(s.avg_check)}</div>
+        <div class="stat-sub">Ühe auto kohta</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Kogukäive</div>
+        <div class="stat-val">${money(s.total_revenue)}</div>
+        <div class="stat-sub">Tööd + varuosad</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Omaniku tulem</div>
+        <div class="stat-val" style="color:var(--success);">${money(s.owner_net)}</div>
+        <div class="stat-sub">${s.unpaid_total > 0 ? `Võlgu: ${money(s.unpaid_total)}` : "Võlgu pole"}</div>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <h4>Päevane käive (viimased ${s.daily.length} päeva)</h4>
+      <div class="bar-chart">
+        ${s.daily
+          .map((d) => {
+            const hPct = d.revenue > 0 ? Math.max(6, Math.round((d.revenue / maxRev) * 100)) : 2;
+            return `
+              <div class="bar-col" title="${esc(fmtDate(d.date))}: ${money(d.revenue)} (${d.orders} autot)">
+                <div class="bar-val">${d.revenue > 0 ? Math.round(d.revenue) + "€" : ""}</div>
+                <div class="bar-track">
+                  <div class="bar-fill" style="height:${hPct}%"></div>
+                </div>
+                <div class="bar-label">${esc(fmtDate(d.date).slice(0, 5))}</div>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <h4>Top 5 populaarseimat tööd</h4>
+      ${
+        s.top_works.length
+          ? `<div class="item-list">
+              ${s.top_works
+                .map((w) => {
+                  const pct = Math.round((w.sum / maxWorkSum) * 100);
+                  return `
+                    <div class="item-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+                      <div style="display:flex;justify-content:space-between;gap:8px;">
+                        <strong>${esc(w.title)}</strong>
+                        <span>${w.count}x • <strong>${money(w.sum)}</strong></span>
+                      </div>
+                      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>`
+          : `<div class="muted">Selles vahemikus pole veel töid.</div>`
+      }
+    </div>
+  `;
 }
 
 async function openNotifyModal(orderId, overrideTotal = null) {
