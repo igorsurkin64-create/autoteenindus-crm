@@ -2034,12 +2034,14 @@ function toggleVoiceDictation(targetTextarea, btn) {
 
   const rec = new SpeechRec();
   rec.lang = "et-EE";
-  rec.interimResults = false;
-  rec.continuous = false;
+  rec.interimResults = true;
+  rec.continuous = true;
   activeSpeech = rec;
 
   const origText = btn.textContent;
-  btn.textContent = "🔴 Kuulan...";
+  const baseText = targetTextarea ? targetTextarea.value.trim() : "";
+  let gotAnyResult = false;
+  btn.textContent = "🔴 Kuulan... (kliki peatamiseks)";
   btn.classList.add("btn-recording");
 
   const cleanup = () => {
@@ -2049,23 +2051,34 @@ function toggleVoiceDictation(targetTextarea, btn) {
   };
 
   rec.onresult = (event) => {
+    gotAnyResult = true;
     const transcript = Array.from(event.results)
       .map((r) => r[0]?.transcript || "")
       .join(" ")
       .trim();
     if (transcript && targetTextarea) {
-      const cur = targetTextarea.value.trim();
-      targetTextarea.value = cur ? `${cur}, ${transcript}` : transcript;
-      showToast("Tekst lisatud häälega");
+      targetTextarea.value = baseText ? `${baseText}, ${transcript}` : transcript;
     }
   };
   rec.onerror = (event) => {
-    if (event.error !== "no-speech" && event.error !== "aborted") {
-      showToast(`Häälsisestuse viga: ${event.error}`);
+    const errMap = {
+      "not-allowed": "Mikrofoni luba on brauseris keelatud.",
+      "audio-capture": "Mikrofoni ei leitud. Kontrolli arvuti mikrofoni.",
+      "no-speech": "Häält ei tuvastatud — kontrolli mikrofoni või proovi uuesti.",
+      "network": "Võrguviga kõnetuvastuses.",
+      "language-not-supported": "Eesti keele kõnetuvastus pole selles brauseris saadaval (kasuta Win+H).",
+    };
+    if (event.error !== "aborted") {
+      showToast(errMap[event.error] || `Häälsisestuse viga: ${event.error}`);
     }
     cleanup();
   };
-  rec.onend = cleanup;
+  rec.onend = () => {
+    if (gotAnyResult) {
+      showToast("Tekst lisatud häälega");
+    }
+    cleanup();
+  };
 
   try {
     rec.start();
