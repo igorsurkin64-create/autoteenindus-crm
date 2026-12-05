@@ -53,6 +53,8 @@ class ValidationTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(val.ValidationError):
                 val.http_url(bad, "u")
         self.assertEqual(val.plate("123 abc", "p"), "123 ABC")
+        self.assertEqual(val.plate("123abc", "p"), "123 ABC")
+        self.assertEqual(val.plate("45ab", "p"), "45 AB")
         with self.assertRaises(val.ValidationError):
             val.plate("<b>", "p")
         with self.assertRaises(val.ValidationError):

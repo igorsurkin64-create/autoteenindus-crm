@@ -9,6 +9,13 @@
     return String(p || "").toUpperCase().replace(/\s+/g, "");
   }
 
+  function formatPlate(p) {
+    const cleaned = String(p || "").trim().toUpperCase();
+    const compact = normPlate(cleaned);
+    const m = compact.match(/^(\d{1,4})([A-Z]{2,3})$/);
+    return m ? `${m[1]} ${m[2]}` : cleaned;
+  }
+
   function createSeedDb() {
     const today = todayIso();
     return {
@@ -228,7 +235,7 @@
       const v = db.vehicles[idx];
       if (method === "PUT") {
         Object.assign(v, {
-          plate: (body.plate || v.plate).toUpperCase(),
+          plate: formatPlate(body.plate || v.plate),
           plate_normalized: normPlate(body.plate || v.plate),
           make_model: body.make_model ?? v.make_model,
           last_name: body.last_name ?? v.last_name,
@@ -268,7 +275,7 @@
     }
 
     if (path === "/api/orders" && method === "POST") {
-      const plateRaw = String(body.plate || "").trim().toUpperCase();
+      const plateRaw = formatPlate(body.plate);
       if (!plateRaw) throw new Error("Auto registreerimisnumber on kohustuslik");
       const pNorm = normPlate(plateRaw);
       let v = db.vehicles.find((x) => x.plate_normalized === pNorm);

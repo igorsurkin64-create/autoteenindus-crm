@@ -70,6 +70,13 @@ function esc(str) {
     .replace(/'/g, "&#39;");
 }
 
+function formatPlateInput(val) {
+  const cleaned = String(val || "").trim().toUpperCase();
+  const compact = cleaned.replace(/\s+/g, "");
+  const m = compact.match(/^(\d{1,4})([A-Z]{2,3})$/);
+  return m ? `${m[1]} ${m[2]}` : cleaned;
+}
+
 function money(val) {
   const n = Number(val || 0);
   return `${n.toLocaleString("et-EE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
@@ -1514,6 +1521,17 @@ function bindEvents() {
   $("#btnVoiceNewOrder").addEventListener("click", () => {
     toggleVoiceDictation($("#newOrderComplaint"), $("#btnVoiceNewOrder"));
   });
+
+  // Auto-format plate (e.g. 123abc -> 123 ABC) when leaving plate inputs
+  document.addEventListener(
+    "blur",
+    (e) => {
+      if (e.target && e.target.classList && e.target.classList.contains("plate-input")) {
+        e.target.value = formatPlateInput(e.target.value);
+      }
+    },
+    true
+  );
 
   // Plate auto-lookup
   let plateTimer;

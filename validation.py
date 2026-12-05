@@ -148,11 +148,17 @@ def vin(value: Any, label: str = "VIN") -> str:
     return cleaned
 
 
+_EST_PLATE_RE = re.compile(r"^(\d{1,4})([A-Z]{2,3})$")
+
+
 def plate(value: Any, label: str = "Registreerimisnumber") -> str:
     cleaned = text(value, label, max_len=16, required=True).upper()
     compact = "".join(cleaned.split())
     if not 2 <= len(compact) <= 12 or not all(ch.isalnum() or ch == "-" for ch in compact):
         raise ValidationError(f"{label}: vigane number")
+    match = _EST_PLATE_RE.match(compact)
+    if match:
+        return f"{match.group(1)} {match.group(2)}"
     return cleaned
 
 
