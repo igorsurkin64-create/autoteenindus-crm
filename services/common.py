@@ -6,7 +6,7 @@ import sqlite3
 from typing import Any, Iterator, Mapping, Sequence
 
 ROLES = ("worker", "owner")
-ORDER_STATUSES = ("scheduled", "on_lift", "waiting_parts", "ready", "completed")
+ORDER_STATUSES = ("scheduled", "on_lift", "paused", "waiting_parts", "ready", "completed")
 PART_STATUSES = ("to_order", "ordered", "arrived", "installed")
 PAYMENT_METHODS = ("cash", "card", "transfer", "debt")
 PAYMENT_STATUSES = ("paid", "unpaid")

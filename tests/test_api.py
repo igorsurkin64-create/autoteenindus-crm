@@ -121,8 +121,8 @@ class OrderWorkflowTests(ServerTestCase):
         self.assertEqual(st, 400)
         self.assertIn("111 LIFT", body["error"])
 
-        # Move the first car off the lift to waiting_parts -> now the second car can go up
-        self.assertEqual(self.call("PUT", f"/api/orders/{first['id']}", {"status": "waiting_parts"})[0], 200)
+        # Move the first car off the lift to paused -> now the second car can go up
+        self.assertEqual(self.call("PUT", f"/api/orders/{first['id']}", {"status": "paused"})[0], 200)
         self.assertEqual(self.call("PUT", f"/api/orders/{second['id']}", {"status": "on_lift"})[0], 200)
 
 

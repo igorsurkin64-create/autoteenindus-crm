@@ -1,6 +1,7 @@
 const ORDER_STATUS_LABELS = {
   scheduled: "Broneeritud",
   on_lift: "Tõstukil",
+  paused: "Pausil",
   waiting_parts: "Ootab varuosi",
   ready: "Valmis",
   completed: "Väljastatud",
@@ -535,7 +536,7 @@ function renderLiftBanner(orders) {
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-secondary btn-sm" data-parts-plate="${esc(onLift.plate)}" data-parts-vin="${esc(onLift.vin || "")}">🔍 Varuosad</button>
         <button class="btn btn-secondary btn-sm" data-mnt-plate="${esc(onLift.plate)}">🇪🇪 MNT</button>
-        <button class="btn btn-secondary btn-sm" data-quick-status="${onLift.id}" data-next="waiting_parts">⏸️ Ootab varuosi</button>
+        <button class="btn btn-secondary btn-sm" data-quick-status="${onLift.id}" data-next="paused">⏸️ Pausile</button>
         <button class="btn btn-primary btn-sm" data-open-order="${onLift.id}">Ava tööleht (${money(onLift.grand_total)})</button>
       </div>
     </div>
@@ -614,14 +615,14 @@ function renderOrdersList(orders) {
             <button class="btn btn-secondary btn-sm" data-parts-plate="${esc(o.plate)}" data-parts-vin="${esc(o.vin || "")}">🔍 Varuosad</button>
             <button class="btn btn-secondary btn-sm" data-mnt-plate="${esc(o.plate)}">🇪🇪 MNT</button>
             ${
-              o.status === "scheduled" || o.status === "waiting_parts"
+              o.status === "scheduled" || o.status === "paused" || o.status === "waiting_parts"
                 ? `<button class="btn btn-primary btn-sm" data-quick-status="${o.id}" data-next="on_lift">Tõstukile</button>`
                 : ""
             }
             ${
               o.status === "on_lift"
                 ? `
-                  <button class="btn btn-secondary btn-sm" data-quick-status="${o.id}" data-next="waiting_parts">⏸️ Ootab varuosi</button>
+                  <button class="btn btn-secondary btn-sm" data-quick-status="${o.id}" data-next="paused">⏸️ Pausile</button>
                   <button class="btn btn-secondary btn-sm" data-quick-status="${o.id}" data-next="ready">Valmis</button>
                 `
                 : ""

@@ -302,7 +302,7 @@
         const busy = db.orders.find((x) => x.status === "on_lift");
         if (busy) {
           const bv = db.vehicles.find((x) => x.id === busy.vehicle_id);
-          throw fail(`Tõstukil on juba auto ${bv ? bv.plate : ""}! Võta see enne tõstukilt maha (nt "Ootab varuosi" või "Valmis").`, 400);
+          throw fail(`Tõstukil on juba auto ${bv ? bv.plate : ""}! Võta see enne tõstukilt maha ("Pausile" või "Valmis").`, 400);
         }
       }
       db.orders.push(order);
@@ -349,7 +349,7 @@
           const busy = db.orders.find((x) => x.status === "on_lift" && x.id !== o.id);
           if (busy) {
             const bv = db.vehicles.find((x) => x.id === busy.vehicle_id);
-            throw fail(`Tõstukil on juba auto ${bv ? bv.plate : ""}! Võta see enne tõstukilt maha (nt "Ootab varuosi" või "Valmis").`, 400);
+            throw fail(`Tõstukil on juba auto ${bv ? bv.plate : ""}! Võta see enne tõstukilt maha ("Pausile" või "Valmis").`, 400);
           }
         }
         Object.assign(o, {

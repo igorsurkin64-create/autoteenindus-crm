@@ -56,7 +56,7 @@ def _ensure_lift_free(conn: sqlite3.Connection, *, exclude_order_id: int | None 
         ).fetchone()
     if busy:
         raise val.ValidationError(
-            f'Tõstukil on juba auto {busy["plate"]}! Võta see enne tõstukilt maha (nt "Ootab varuosi" või "Valmis").'
+            f'Tõstukil on juba auto {busy["plate"]}! Võta see enne tõstukilt maha ("Pausile" või "Valmis").'
         )
 
 
