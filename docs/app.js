@@ -435,7 +435,31 @@ async function loadOrders() {
   renderOrdersList(orders);
 }
 
+const MONTHS_ET = [
+  "Jaanuar", "Veebruar", "Märts", "Aprill", "Mai", "Juuni",
+  "Juuli", "August", "September", "Oktoober", "November", "Detsember",
+];
+
+function populateArchiveMonths(orders) {
+  const select = $("#archiveMonth");
+  if (!select) return;
+  const months = Array.from(
+    new Set(orders.map((o) => String(o.scheduled_date || "").slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m)))
+  ).sort((a, b) => b.localeCompare(a));
+
+  select.innerHTML =
+    `<option value="">Kõik kuud</option>` +
+    months
+      .map((m) => {
+        const [y, mm] = m.split("-");
+        const label = `${MONTHS_ET[Number(mm) - 1] || mm} ${y}`;
+        return `<option value="${m}" ${state.archiveMonth === m ? "selected" : ""}>${esc(label)}</option>`;
+      })
+      .join("");
+}
+
 function filterAndSortArchive(orders) {
+  populateArchiveMonths(orders);
   const q = state.archiveQuery.trim().toLowerCase();
   const month = state.archiveMonth.trim();
   const filtered = orders.filter((o) => {
@@ -1482,15 +1506,6 @@ function bindEvents() {
   $("#archiveMonth").addEventListener("change", (e) => {
     state.archiveMonth = e.target.value;
     state.archiveLimit = 24;
-    loadOrders();
-  });
-
-  $("#btnArchiveClear").addEventListener("click", () => {
-    state.archiveMonth = "";
-    state.archiveQuery = "";
-    state.archiveLimit = 24;
-    $("#archiveMonth").value = "";
-    $("#archiveSearch").value = "";
     loadOrders();
   });
 
