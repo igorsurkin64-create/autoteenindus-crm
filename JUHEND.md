@@ -1,5 +1,7 @@
 # Kasutusjuhend — Autoteenindus (1 tõstuk)
 
+> **Proovi julgelt!** Selles demo-versioonis saad vabalt katsetada: lisa ja kustuta autosid, proovi arveldust, võlgu ja seadeid — midagi katki teha ei saa. Kui kõik on selge ja tahad alustada oma päris andmebaasiga, mine vaatesse **Omanik** (PIN `1234`) → **«Käive ja seaded»** ja vajuta **«Puhasta testandmed»**.
+
 Lühike juhend programmi proovimiseks ja igapäevaseks kasutamiseks.
 
 ## 1. Uue auto ja broneeringu lisamine
