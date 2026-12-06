@@ -1,8 +1,14 @@
 (function () {
-  const STORAGE_KEY = "autoteenindus_demo_db_v1";
+  const STORAGE_KEY = "autoteenindus_demo_db_v2";
 
   function todayIso() {
     return new Date().toISOString().slice(0, 10);
+  }
+
+  function offsetDay(days) {
+    const dt = new Date();
+    dt.setDate(dt.getDate() + days);
+    return dt.toISOString().slice(0, 10);
   }
 
   function normPlate(p) {
@@ -17,9 +23,14 @@
   }
 
   function createSeedDb() {
-    const today = todayIso();
+    const d0 = offsetDay(0);
+    const d1 = offsetDay(1);
+    const d2 = offsetDay(2);
+    const d3 = offsetDay(3);
+    const d4 = offsetDay(4);
+    const d5 = offsetDay(5);
     return {
-      nextIds: { vehicle: 6, order: 6, work: 12, part: 10, photo: 1 },
+      nextIds: { vehicle: 16, order: 16, work: 20, part: 12, photo: 1 },
       settings: {
         service_name: "Autoteenindus (1 tõstuk) • DEMO",
         owner_name: "Omanik",
@@ -44,13 +55,38 @@
         { id: 3, plate: "305 EST", plate_normalized: "305EST", make_model: "Toyota RAV4 Hybrid", vin: "JTMWRREV10D098765", last_name: "Ivanov", first_name: "Aleksei", phone: "+372 5644 7788", next_visit_notes: "" },
         { id: 4, plate: "912 MNT", plate_normalized: "912MNT", make_model: "BMW 320d F30", vin: "WBA3D31050J554433", last_name: "Saar", first_name: "Kristjan", phone: "+372 5011 9900", next_visit_notes: "" },
         { id: 5, plate: "154 KLM", plate_normalized: "154KLM", make_model: "Škoda Octavia 1.4 TSI", vin: "TMBJC7NE3G0123456", last_name: "Petrov", first_name: "Dmitri", phone: "+372 5832 1045", next_visit_notes: "" },
+        { id: 6, plate: "604 VLP", plate_normalized: "604VLP", make_model: "Volvo XC60 D4", vin: "YV1DZ8256F2654321", last_name: "Mägi", first_name: "Toomas", phone: "+372 5210 3344", next_visit_notes: "" },
+        { id: 7, plate: "238 BGT", plate_normalized: "238BGT", make_model: "Honda CR-V 2.0", vin: "SHSRE5750DU019283", last_name: "Koppel", first_name: "Priit", phone: "+372 5345 6677", next_visit_notes: "" },
+        { id: 8, plate: "841 KSR", plate_normalized: "841KSR", make_model: "Mercedes-Benz E220d", vin: "WDD2130041A123789", last_name: "Lepik", first_name: "Raivo", phone: "+372 5099 2211", next_visit_notes: "" },
+        { id: 9, plate: "517 MKR", plate_normalized: "517MKR", make_model: "Ford Focus 1.5 TDCi", vin: "WF06XXGCC6GA44556", last_name: "Karu", first_name: "Jaanus", phone: "+372 5678 9012", next_visit_notes: "" },
+        { id: 10, plate: "390 NRT", plate_normalized: "390NRT", make_model: "Kia Sportage 1.6", vin: "U5YPH814AGL112244", last_name: "Ilves", first_name: "Kadri", phone: "+372 5511 4455", next_visit_notes: "" },
+        { id: 11, plate: "772 BTR", plate_normalized: "772BTR", make_model: "VW Golf 7 1.6 TDI", vin: "WVWZZZAUZFP098123", last_name: "Oja", first_name: "Marko", phone: "+372 5812 3490", next_visit_notes: "" },
+        { id: 12, plate: "129 HJK", plate_normalized: "129HJK", make_model: "Nissan Qashqai 1.3", vin: "SJNFAAJ11U2334455", last_name: "Pärn", first_name: "Laura", phone: "+372 5444 8899", next_visit_notes: "" },
+        { id: 13, plate: "965 PRN", plate_normalized: "965PRN", make_model: "Audi Q5 2.0 TDI", vin: "WAUZZZ8R4FA077889", last_name: "Rebane", first_name: "Siim", phone: "+372 5199 6633", next_visit_notes: "" },
+        { id: 14, plate: "408 TKU", plate_normalized: "408TKU", make_model: "Toyota Corolla 1.8", vin: "NMTBZ3BE90R055667", last_name: "Sepp", first_name: "Marek", phone: "+372 5333 7711", next_visit_notes: "" },
       ],
       orders: [
-        { id: 1, vehicle_id: 1, scheduled_date: today, scheduled_time: "09:00", duration_hours: 2, master_role: "worker", status: "on_lift", mileage: 184200, complaint: "Kolks esisillas, korraline hooldus (õli + filtrid)", payment_method: "", payment_status: "paid" },
-        { id: 2, vehicle_id: 2, scheduled_date: today, scheduled_time: "12:00", duration_hours: 2, master_role: "worker", status: "waiting_parts", mileage: 142500, complaint: "Jahutusvedeliku leke veepumba juurest", payment_method: "", payment_status: "paid" },
-        { id: 3, vehicle_id: 3, scheduled_date: today, scheduled_time: "16:00", duration_hours: 2, master_role: "owner", status: "scheduled", mileage: 96300, complaint: "Esipiduriketaste ja klotside vahetus", payment_method: "", payment_status: "paid" },
-        { id: 4, vehicle_id: 4, scheduled_date: today, scheduled_time: "08:00", duration_hours: 1, master_role: "worker", status: "ready", mileage: 211000, complaint: "ABS anduri viga, õhufiltri vahetus", payment_method: "", payment_status: "paid" },
-        { id: 5, vehicle_id: 5, scheduled_date: today, scheduled_time: "14:00", duration_hours: 1, master_role: "worker", status: "completed", mileage: 129400, complaint: "Rehvivahetus + tasakaalustamine", payment_method: "debt", payment_status: "unpaid" },
+        // Day 0 (today)
+        { id: 4, vehicle_id: 4, scheduled_date: d0, scheduled_time: "08:00", duration_hours: 1, master_role: "worker", status: "ready", mileage: 211000, complaint: "ABS anduri viga, õhufiltri vahetus", payment_method: "", payment_status: "paid" },
+        { id: 1, vehicle_id: 1, scheduled_date: d0, scheduled_time: "09:00", duration_hours: 2, master_role: "worker", status: "on_lift", mileage: 184200, complaint: "Kolks esisillas, korraline hooldus (õli + filtrid)", payment_method: "", payment_status: "paid" },
+        { id: 2, vehicle_id: 2, scheduled_date: d0, scheduled_time: "12:00", duration_hours: 2, master_role: "worker", status: "waiting_parts", mileage: 142500, complaint: "Jahutusvedeliku leke veepumba juurest", payment_method: "", payment_status: "paid" },
+        { id: 5, vehicle_id: 5, scheduled_date: d0, scheduled_time: "14:00", duration_hours: 1, master_role: "worker", status: "completed", mileage: 129400, complaint: "Rehvivahetus + tasakaalustamine", payment_method: "debt", payment_status: "unpaid" },
+        { id: 3, vehicle_id: 3, scheduled_date: d0, scheduled_time: "16:00", duration_hours: 2, master_role: "owner", status: "scheduled", mileage: 96300, complaint: "Esipiduriketaste ja klotside vahetus", payment_method: "", payment_status: "paid" },
+        // Day +1
+        { id: 6, vehicle_id: 6, scheduled_date: d1, scheduled_time: "09:00", duration_hours: 3, master_role: "worker", status: "scheduled", mileage: 178500, complaint: "Hammasrihma komplekti ja veepumba vahetus", payment_method: "", payment_status: "paid" },
+        { id: 7, vehicle_id: 7, scheduled_date: d1, scheduled_time: "14:00", duration_hours: 1, master_role: "worker", status: "scheduled", mileage: 134000, complaint: "Õli ja filtrite vahetus", payment_method: "", payment_status: "paid" },
+        { id: 8, vehicle_id: 8, scheduled_date: d1, scheduled_time: "17:00", duration_hours: 2, master_role: "owner", status: "scheduled", mileage: 162300, complaint: "Tagapiduriklotside ja ketaste vahetus", payment_method: "", payment_status: "paid" },
+        // Day +2
+        { id: 9, vehicle_id: 9, scheduled_date: d2, scheduled_time: "08:00", duration_hours: 2, master_role: "worker", status: "scheduled", mileage: 195400, complaint: "Esiamortide ja tugilaagrite vahetus", payment_method: "", payment_status: "paid" },
+        { id: 10, vehicle_id: 10, scheduled_date: d2, scheduled_time: "11:00", duration_hours: 1, master_role: "worker", status: "scheduled", mileage: 88200, complaint: "Veermiku kontroll ja arvutidiagnostika", payment_method: "", payment_status: "paid" },
+        { id: 11, vehicle_id: 11, scheduled_date: d2, scheduled_time: "15:00", duration_hours: 3, master_role: "owner", status: "scheduled", mileage: 204100, complaint: "Siduri komplekti vahetus", payment_method: "", payment_status: "paid" },
+        // Day +3
+        { id: 12, vehicle_id: 12, scheduled_date: d3, scheduled_time: "10:00", duration_hours: 2, master_role: "worker", status: "scheduled", mileage: 74600, complaint: "Korraline hooldus + pidurivedeliku vahetus", payment_method: "", payment_status: "paid" },
+        { id: 13, vehicle_id: 13, scheduled_date: d3, scheduled_time: "13:00", duration_hours: 3, master_role: "worker", status: "scheduled", mileage: 158900, complaint: "Rattalaagri vahetus ja esisilla remont", payment_method: "", payment_status: "paid" },
+        // Day +4
+        { id: 14, vehicle_id: 14, scheduled_date: d4, scheduled_time: "09:00", duration_hours: 1, master_role: "worker", status: "scheduled", mileage: 112300, complaint: "Rehvivahetus (4 tk) + sildade kontroll", payment_method: "", payment_status: "paid" },
+        // Day +5
+        { id: 15, vehicle_id: 6, scheduled_date: d5, scheduled_time: "11:00", duration_hours: 2, master_role: "owner", status: "scheduled", mileage: 178700, complaint: "Kliimasüsteemi kontroll ja täitmine", payment_method: "", payment_status: "paid" },
       ],
       works: [
         { id: 1, order_id: 1, title: "Õli ja õlifiltri vahetus", price: 45, master_role: "worker", done: 1 },
