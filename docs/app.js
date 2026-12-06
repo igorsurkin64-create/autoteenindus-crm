@@ -573,7 +573,7 @@ function renderWeekCalendar(orders, startIso, endIso) {
                                   ? `<span style="color:#d8b4fe;font-weight:700;">⏸️ Pausil</span>`
                                   : o.status === "waiting_parts"
                                   ? `<span style="color:#fca5a5;font-weight:700;">Varuosad</span>`
-                                  : `<span class="muted">${esc(roleLabel(o.master_role))}</span>`
+                                  : ""
                               }
                               ${
                                 o.status === "scheduled"
