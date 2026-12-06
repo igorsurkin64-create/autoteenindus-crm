@@ -565,15 +565,22 @@ function renderWeekCalendar(orders, startIso, endIso) {
                         }
                         return `
                         <div class="week-slot status-${esc(o.status)}" data-open-order="${o.id}" title="${esc(o.complaint || o.make_model || "")}">
-                          <div style="display:flex;justify-content:space-between;gap:4px;">
+                          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
                             <strong>${esc(formatTimeRange(o.scheduled_time, o.duration_hours))}</strong>
-                            ${
-                              o.status === "paused"
-                                ? `<span style="color:#d8b4fe;font-weight:700;">⏸️ Pausil</span>`
-                                : o.status === "waiting_parts"
-                                ? `<span style="color:#fca5a5;font-weight:700;">Varuosad</span>`
-                                : `<span class="muted">${esc(roleLabel(o.master_role))}</span>`
-                            }
+                            <div style="display:flex;align-items:center;gap:4px;">
+                              ${
+                                o.status === "paused"
+                                  ? `<span style="color:#d8b4fe;font-weight:700;">⏸️ Pausil</span>`
+                                  : o.status === "waiting_parts"
+                                  ? `<span style="color:#fca5a5;font-weight:700;">Varuosad</span>`
+                                  : `<span class="muted">${esc(roleLabel(o.master_role))}</span>`
+                              }
+                              ${
+                                o.status === "scheduled"
+                                  ? `<button type="button" class="btn btn-danger btn-sm" style="padding:0 5px;font-size:10px;line-height:16px;" data-cancel-booking="${o.id}" data-cancel-plate="${esc(o.plate)}" title="Tühista broneering ja vabasta aeg">✕</button>`
+                                  : ""
+                              }
+                            </div>
                           </div>
                           <div style="font-weight:800;margin-top:1px;">${esc(o.plate)}</div>
                           <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(o.make_model || "Auto")}</div>
@@ -759,6 +766,11 @@ function renderOrdersList(orders) {
                 : ""
             }
             ${
+              o.status === "scheduled"
+                ? `<button class="btn btn-danger btn-sm" data-cancel-booking="${o.id}" data-cancel-plate="${esc(o.plate)}">✕ Tühista</button>`
+                : ""
+            }
+            ${
               o.status === "on_lift"
                 ? `
                   <button class="btn btn-secondary btn-sm" data-quick-status="${o.id}" data-next="paused">⏸️ Pausile</button>
@@ -843,7 +855,7 @@ async function openOrderDetail(orderId) {
       <button class="btn btn-secondary btn-sm" id="btnDetailMnt">🇪🇪 MNT kontroll</button>
       <button class="btn btn-secondary btn-sm" id="btnDetailNotify">💬 Teavita (WA / Viber / TG)</button>
       <button class="btn btn-secondary btn-sm" id="btnDetailOpenVehicle">🚘 Auto kaart</button>
-      <button class="btn btn-danger btn-sm" id="btnDeleteOrder" style="margin-left:auto;">Kustuta</button>
+      <button class="btn btn-danger btn-sm" id="btnDeleteOrder" style="margin-left:auto;">${o.status === "scheduled" ? "✕ Tühista broneering" : "Kustuta tellimus"}</button>
     </div>
 
     ${
@@ -1858,6 +1870,16 @@ function bindEvents() {
         }),
       });
       await openOrderDetail(state.currentOrderId);
+      await refreshAll();
+      return;
+    }
+
+    const cancelBookingBtn = e.target.closest("[data-cancel-booking]");
+    if (cancelBookingBtn) {
+      const plate = cancelBookingBtn.dataset.cancelPlate || "";
+      if (!confirm(`Kas tühistada broneering ${plate} ja vabastada aeg graafikus? (Auto jääb andmebaasi alles.)`)) return;
+      await api(`/api/orders/${cancelBookingBtn.dataset.cancelBooking}`, { method: "DELETE" });
+      showToast(`Broneering ${plate} tühistatud — aeg on vaba`);
       await refreshAll();
       return;
     }
