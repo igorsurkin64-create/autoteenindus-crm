@@ -284,8 +284,7 @@ function askOwnerPin() {
 function updateShiftHint() {
   const owner = state.settings.owner_name || "Omanik";
   const worker = state.settings.worker_name || "Töötaja";
-  const end = state.settings.morning_shift_end || "17:00";
-  $("#shiftHint").textContent = `1 tõstuk • Hommik/päev (kuni ${end}): ${worker} • Õhtu/asendus: ${owner}`;
+  $("#shiftHint").textContent = `1 tõstuk • Meistrid: ${worker} / ${owner} (teostaja saad määrata igal tellimusel ja tööl)`;
 }
 
 async function loadBootstrap() {
@@ -303,8 +302,8 @@ async function loadBootstrap() {
   const workerName = state.settings.worker_name || "Töötaja";
   const ownerName = state.settings.owner_name || "Omanik";
   $("#newOrderMaster").innerHTML = `
-    <option value="worker">${esc(workerName)} (hommik / päev)</option>
-    <option value="owner">${esc(ownerName)} (õhtu / asendus)</option>
+    <option value="worker">${esc(workerName)}</option>
+    <option value="owner">${esc(ownerName)}</option>
   `;
 
   fillSettingsForm();
@@ -495,7 +494,6 @@ function renderWeekCalendar(orders, startIso, endIso) {
   const container = $("#ordersList");
   const days = Array.from({ length: 7 }, (_, i) => addDaysIso(startIso, i));
   const hours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
-  const shiftEndHour = Number(String(state.settings.morning_shift_end || "17:00").split(":")[0]) || 17;
 
   const byDayHour = {};
   const countByDay = {};
@@ -539,16 +537,10 @@ function renderWeekCalendar(orders, startIso, endIso) {
                 .map((h) => {
                   const hh = `${String(h).padStart(2, "0")}:00`;
                   const items = byDayHour[d][h];
-                  const sep =
-                    h === shiftEndHour
-                      ? `<div class="week-shift-sep">Õhtu (${esc(roleLabel("owner"))})</div>`
-                      : "";
                   if (items.length) {
-                    return (
-                      sep +
-                      items
-                        .map(
-                          (o) => `
+                    return items
+                      .map(
+                        (o) => `
                         <div class="week-slot status-${esc(o.status)}" data-open-order="${o.id}" title="${esc(o.complaint || o.make_model || "")}">
                           <div style="display:flex;justify-content:space-between;gap:4px;">
                             <strong>${esc(o.scheduled_time)}</strong>
@@ -557,17 +549,13 @@ function renderWeekCalendar(orders, startIso, endIso) {
                           <div style="font-weight:800;margin-top:1px;">${esc(o.plate)}</div>
                           <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(o.make_model || "Auto")}</div>
                         </div>`
-                        )
-                        .join("")
-                    );
+                      )
+                      .join("");
                   }
-                  return (
-                    sep +
-                    `<button type="button" class="week-free-slot" data-book-date="${d}" data-book-time="${hh}" title="Lisa auto ${esc(fmtDate(d))} kell ${hh}">
+                  return `<button type="button" class="week-free-slot" data-book-date="${d}" data-book-time="${hh}" title="Lisa auto ${esc(fmtDate(d))} kell ${hh}">
                       <span>${hh}</span>
                       <span class="week-free-tag">+ Vaba</span>
-                    </button>`
-                  );
+                    </button>`;
                 })
                 .join("")}
             </div>
@@ -1419,8 +1407,7 @@ function openNewOrderModalPrefilled(vehicle = null, presetDate = null, clientOnl
   const timeVal = presetTime || `${hh}:${mm}`;
   $("#newOrderTime").value = timeVal;
 
-  const shiftEnd = state.settings.morning_shift_end || "17:00";
-  $("#newOrderMaster").value = presetTime ? (timeVal < shiftEnd ? "worker" : "owner") : (state.operator || (timeVal <= shiftEnd ? "worker" : "owner"));
+  $("#newOrderMaster").value = state.operator || "worker";
 
   state.newOrderWorks = [];
   $("#newOrderQuickWorks").innerHTML = getQuickWorks().map(
@@ -1640,9 +1627,7 @@ function bindEvents() {
     loadBusySlotsForNewOrder();
   });
 
-  $("#newOrderTime").addEventListener("change", (e) => {
-    const shiftEnd = state.settings.morning_shift_end || "17:00";
-    $("#newOrderMaster").value = e.target.value <= shiftEnd ? "worker" : "owner";
+  $("#newOrderTime").addEventListener("change", () => {
     loadBusySlotsForNewOrder();
   });
 
