@@ -544,7 +544,13 @@ function renderWeekCalendar(orders, startIso, endIso) {
                         <div class="week-slot status-${esc(o.status)}" data-open-order="${o.id}" title="${esc(o.complaint || o.make_model || "")}">
                           <div style="display:flex;justify-content:space-between;gap:4px;">
                             <strong>${esc(o.scheduled_time)}</strong>
-                            <span class="muted">${esc(roleLabel(o.master_role))}</span>
+                            ${
+                              o.status === "paused"
+                                ? `<span style="color:#d8b4fe;font-weight:700;">⏸️ Pausil</span>`
+                                : o.status === "waiting_parts"
+                                ? `<span style="color:#fca5a5;font-weight:700;">Varuosad</span>`
+                                : `<span class="muted">${esc(roleLabel(o.master_role))}</span>`
+                            }
                           </div>
                           <div style="font-weight:800;margin-top:1px;">${esc(o.plate)}</div>
                           <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(o.make_model || "Auto")}</div>
@@ -581,13 +587,35 @@ function renderWeekCalendar(orders, startIso, endIso) {
 
 function renderLiftBanner(orders) {
   const onLift = orders.find((o) => o.status === "on_lift");
+  const pausedList = orders.filter((o) => o.status === "paused");
   const banner = $("#liftBanner");
+
+  const pausedHtml = pausedList.length
+    ? `
+      <div class="paused-strip">
+        <div class="paused-strip-title">⏸️ Pausil — vajab veel lõpetamist (${pausedList.length})</div>
+        <div class="paused-items">
+          ${pausedList
+            .map(
+              (p) => `
+            <div class="paused-pill-card">
+              <span class="plate-badge" style="font-size:13px;padding:2px 7px 2px 3px;cursor:pointer;" data-open-order="${p.id}">${esc(p.plate)}</span>
+              <span style="cursor:pointer;" data-open-order="${p.id}"><strong>${esc(p.make_model || "Auto")}</strong>${p.complaint ? ` <span class="muted">• ${esc(p.complaint.slice(0, 42))}${p.complaint.length > 42 ? "…" : ""}</span>` : ""}</span>
+              <button type="button" class="btn btn-primary btn-sm" data-quick-status="${p.id}" data-next="on_lift">Tõstukile</button>
+            </div>`
+            )
+            .join("")}
+        </div>
+      </div>`
+    : "";
+
   if (!onLift) {
-    banner.innerHTML = `
+    banner.innerHTML =
+      `
       <div class="lift-free">
         <span>Tõstuk on hetkel vaba. Valige auto järjekorrast või lisage uus broneering.</span>
         <button class="btn btn-secondary btn-sm" data-new-order>+ Lisa auto</button>
-      </div>`;
+      </div>` + pausedHtml;
     return;
   }
   const clientName = [onLift.last_name, onLift.first_name].filter(Boolean).join(" ") || "Klient märkimata";
@@ -595,7 +623,8 @@ function renderLiftBanner(orders) {
   const worksDone = (onLift.works || []).filter((w) => w.done).length;
   const pct = worksTotal ? Math.round((worksDone / worksTotal) * 100) : 0;
 
-  banner.innerHTML = `
+  banner.innerHTML =
+    `
     <div class="lift-card">
       <div style="flex:1;min-width:240px;">
         <div class="lift-live">
@@ -624,7 +653,7 @@ function renderLiftBanner(orders) {
         <button class="btn btn-primary btn-sm" data-open-order="${onLift.id}">Ava tööleht (${money(onLift.grand_total)})</button>
       </div>
     </div>
-  `;
+  ` + pausedHtml;
 }
 
 function renderOrdersList(orders) {

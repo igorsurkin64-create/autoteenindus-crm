@@ -326,6 +326,51 @@ body {
   gap: 12px;
 }
 
+.paused-strip {
+  margin-top: 10px;
+  background: rgba(168, 85, 247, 0.12);
+  border: 1px solid rgba(168, 85, 247, 0.42);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.paused-strip-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #d8b4fe;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.paused-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.paused-pill-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid rgba(168, 85, 247, 0.4);
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+[data-theme="light"] .paused-strip {
+  background: #f3e8ff;
+  border-color: #c084fc;
+}
+
+[data-theme="light"] .paused-strip-title {
+  color: #7e22ce;
+}
+
 /* PROGRESS BAR */
 .progress-wrap {
   display: flex;
