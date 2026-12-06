@@ -494,10 +494,22 @@ function filterAndSortArchive(orders) {
 function renderWeekCalendar(orders, startIso, endIso) {
   const container = $("#ordersList");
   const days = Array.from({ length: 7 }, (_, i) => addDaysIso(startIso, i));
-  const byDay = {};
-  for (const d of days) byDay[d] = [];
+  const hours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+  const shiftEndHour = Number(String(state.settings.morning_shift_end || "17:00").split(":")[0]) || 17;
+
+  const byDayHour = {};
+  const countByDay = {};
+  for (const d of days) {
+    byDayHour[d] = {};
+    countByDay[d] = 0;
+    for (const h of hours) byDayHour[d][h] = [];
+  }
   for (const o of orders) {
-    if (byDay[o.scheduled_date]) byDay[o.scheduled_date].push(o);
+    if (!byDayHour[o.scheduled_date]) continue;
+    countByDay[o.scheduled_date]++;
+    const hRaw = Number(String(o.scheduled_time || "09:00").split(":")[0]);
+    const hBucket = Math.min(20, Math.max(8, Number.isFinite(hRaw) ? hRaw : 9));
+    byDayHour[o.scheduled_date][hBucket].push(o);
   }
 
   container.innerHTML = `
@@ -509,33 +521,55 @@ function renderWeekCalendar(orders, startIso, endIso) {
         <button type="button" class="btn btn-secondary btn-sm" id="btnNextWeek">Järgmine nädal →</button>
       </div>
     </div>
+    <div class="week-legend">
+      <span><span class="week-free-tag">+ Vaba</span> = vaba aken (kliki uue auto lisamiseks)</span>
+      <span><strong style="color:var(--primary);">■</strong> = broneeritud / töös</span>
+    </div>
     <div class="week-grid">
       ${days
         .map((d) => {
-          const list = byDay[d];
+          const dayCount = countByDay[d];
           return `
             <div class="week-day ${d === state.today ? "is-today" : ""}">
               <div class="week-day-head">
                 <span>${esc(weekdayLabel(d))} ${esc(fmtDate(d).slice(0, 5))}</span>
-                <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px;" data-book-date="${d}" title="Lisa broneering sellele päevale">+</button>
+                <span class="pill" style="font-size:10px;padding:2px 6px;">${dayCount ? `${dayCount} tk` : "Vaba"}</span>
               </div>
-              ${
-                list.length
-                  ? list
-                      .map(
-                        (o) => `
-                    <div class="week-slot" data-open-order="${o.id}">
-                      <div style="display:flex;justify-content:space-between;gap:4px;">
-                        <strong>${esc(o.scheduled_time)}</strong>
-                        <span class="muted">${esc(roleLabel(o.master_role))}</span>
-                      </div>
-                      <div style="font-weight:700;margin-top:2px;">${esc(o.plate)}</div>
-                      <div class="muted">${esc(o.make_model || "Auto")}</div>
-                    </div>`
-                      )
-                      .join("")
-                  : `<div class="muted" style="font-size:12px;">Vaba päev</div>`
-              }
+              ${hours
+                .map((h) => {
+                  const hh = `${String(h).padStart(2, "0")}:00`;
+                  const items = byDayHour[d][h];
+                  const sep =
+                    h === shiftEndHour
+                      ? `<div class="week-shift-sep">Õhtu (${esc(roleLabel("owner"))})</div>`
+                      : "";
+                  if (items.length) {
+                    return (
+                      sep +
+                      items
+                        .map(
+                          (o) => `
+                        <div class="week-slot status-${esc(o.status)}" data-open-order="${o.id}" title="${esc(o.complaint || o.make_model || "")}">
+                          <div style="display:flex;justify-content:space-between;gap:4px;">
+                            <strong>${esc(o.scheduled_time)}</strong>
+                            <span class="muted">${esc(roleLabel(o.master_role))}</span>
+                          </div>
+                          <div style="font-weight:800;margin-top:1px;">${esc(o.plate)}</div>
+                          <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(o.make_model || "Auto")}</div>
+                        </div>`
+                        )
+                        .join("")
+                    );
+                  }
+                  return (
+                    sep +
+                    `<button type="button" class="week-free-slot" data-book-date="${d}" data-book-time="${hh}" title="Lisa auto ${esc(fmtDate(d))} kell ${hh}">
+                      <span>${hh}</span>
+                      <span class="week-free-tag">+ Vaba</span>
+                    </button>`
+                  );
+                })
+                .join("")}
             </div>
           `;
         })
@@ -1371,7 +1405,7 @@ async function loadBusySlotsForNewOrder() {
   `;
 }
 
-function openNewOrderModalPrefilled(vehicle = null, presetDate = null, clientOnly = null) {
+function openNewOrderModalPrefilled(vehicle = null, presetDate = null, clientOnly = null, presetTime = null) {
   const form = $("#newOrderForm");
   form.reset();
   $("#newOrderClientId").value = "";
@@ -1382,10 +1416,11 @@ function openNewOrderModalPrefilled(vehicle = null, presetDate = null, clientOnl
   const now = new Date();
   const hh = String(now.getHours()).padStart(2, "0");
   const mm = String(now.getMinutes()).padStart(2, "0");
-  $("#newOrderTime").value = `${hh}:${mm}`;
+  const timeVal = presetTime || `${hh}:${mm}`;
+  $("#newOrderTime").value = timeVal;
 
   const shiftEnd = state.settings.morning_shift_end || "17:00";
-  $("#newOrderMaster").value = state.operator || (`${hh}:${mm}` <= shiftEnd ? "worker" : "owner");
+  $("#newOrderMaster").value = presetTime ? (timeVal < shiftEnd ? "worker" : "owner") : (state.operator || (timeVal <= shiftEnd ? "worker" : "owner"));
 
   state.newOrderWorks = [];
   $("#newOrderQuickWorks").innerHTML = getQuickWorks().map(
@@ -1835,7 +1870,7 @@ function bindEvents() {
 
     const bookDateBtn = e.target.closest("[data-book-date]");
     if (bookDateBtn) {
-      openNewOrderModalPrefilled(null, bookDateBtn.dataset.bookDate);
+      openNewOrderModalPrefilled(null, bookDateBtn.dataset.bookDate, null, bookDateBtn.dataset.bookTime || null);
       return;
     }
 
