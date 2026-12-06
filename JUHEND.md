@@ -13,7 +13,7 @@ Lühike juhend programmi proovimiseks ja igapäevaseks kasutamiseks.
 ## 2. Üks tõstuk, paus ja nädalakalender
 - Tõstukil saab korraga olla ainult **üks auto**.
 - Kui pead poolelioleva auto vahepeal tõstukilt maha võtma (nt kiire teine töö või varuosa ootel), vajuta **«⏸️ Pausile»** — auto jääb kohe üleval eraldi ribale *«Pausil — vajab veel lõpetamist»*, et ta meelest ei läheks, ning saad teise auto tõstukile panna. Hiljem saad ta ühe klikiga (**«Tõstukile»**) tagasi tõsta.
-- Kogu 7 päeva tunnigraafikut koos vabade akendega (**+ Vaba**) näed nupu **«Nädal (kalender)»** alt.
+- Kogu 7 päeva tunnigraafikut koos vabade akendega (**+ Vaba**) näed nupu **«Nädal (kalender)»** alt. Broneerimisel saad valida planeeritud kestuse (1–8 tundi) — kõik need tunnid märgitakse graafikus kinni. Kui klient mõtleb ümber, vajuta broneeringu juures punast risti **«✕»** — aeg vabaneb kohe, aga auto jääb andmebaasi alles.
 
 ## 3. Tööleht, varuosad, MNT ja fotod
 - Kliki auto kaardil, et avada tööleht: seal saad lisada töid, määrata kes tegi (`Töötaja` / `Omanik`), märkida varuosi (`Tellida` → `Tellitud` → `Kohal` → `Paigaldatud`) ja lisada telefonist pilte (**📷 Lisa foto**).
