@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS orders (
     vehicle_id INTEGER NOT NULL,
     scheduled_date TEXT NOT NULL,
     scheduled_time TEXT NOT NULL DEFAULT '09:00',
+    duration_hours INTEGER NOT NULL DEFAULT 1,
     shift_type TEXT NOT NULL DEFAULT 'worker',
     master_role TEXT NOT NULL DEFAULT 'worker',
     status TEXT NOT NULL DEFAULT 'scheduled',
@@ -123,6 +124,7 @@ _LEGACY_COLUMNS = (
     ("orders", "payment_method", "TEXT NOT NULL DEFAULT ''"),
     ("orders", "payment_status", "TEXT NOT NULL DEFAULT 'paid'"),
     ("orders", "mileage", "INTEGER DEFAULT NULL"),
+    ("orders", "duration_hours", "INTEGER NOT NULL DEFAULT 1"),
     ("vehicles", "next_visit_notes", "TEXT NOT NULL DEFAULT ''"),
     ("clients", "phone_digits", "TEXT NOT NULL DEFAULT ''"),
 )

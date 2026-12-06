@@ -1139,6 +1139,13 @@ a.phone-link {
 .week-slot.status-ready { border-left-color: #22c55e; }
 .week-slot.status-completed { border-left-color: #38bdf8; opacity: 0.78; }
 
+.week-slot-cont {
+  opacity: 0.76;
+  padding: 4px 7px;
+  border-top-style: dashed;
+  font-size: 11px;
+}
+
 .week-free-slot {
   display: flex;
   align-items: center;

@@ -25,7 +25,7 @@ def main() -> None:
     DOCS.mkdir()
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     html = html.replace('href="/styles.css', 'href="styles.css')
-    html = html.replace('<script src="/app.js', '<script src="demo-store.js?v=20261206"></script>\n  <script src="app.js')
+    html = html.replace('<script src="/app.js', '<script src="demo-store.js?v=20261206d"></script>\n  <script src="app.js')
     html = html.replace("<head>", f"<head>\n  {CSP_META}", 1)
     assert "demo-store.js" in html and 'href="styles.css' in html, "static/index.html changed: update build_docs.py"
     (DOCS / "index.html").write_text(html, encoding="utf-8")

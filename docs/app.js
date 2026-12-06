@@ -490,6 +490,14 @@ function filterAndSortArchive(orders) {
   return filtered;
 }
 
+function formatTimeRange(timeStr, durationHours) {
+  const dur = Math.max(1, Number(durationHours || 1));
+  if (dur <= 1) return timeStr || "09:00";
+  const [h, m] = String(timeStr || "09:00").split(":").map(Number);
+  const endH = Math.min(23, (h || 9) + dur);
+  return `${timeStr}–${String(endH).padStart(2, "0")}:${String(m || 0).padStart(2, "0")}`;
+}
+
 function renderWeekCalendar(orders, startIso, endIso) {
   const container = $("#ordersList");
   const days = Array.from({ length: 7 }, (_, i) => addDaysIso(startIso, i));
@@ -506,8 +514,14 @@ function renderWeekCalendar(orders, startIso, endIso) {
     if (!byDayHour[o.scheduled_date]) continue;
     countByDay[o.scheduled_date]++;
     const hRaw = Number(String(o.scheduled_time || "09:00").split(":")[0]);
-    const hBucket = Math.min(20, Math.max(8, Number.isFinite(hRaw) ? hRaw : 9));
-    byDayHour[o.scheduled_date][hBucket].push(o);
+    const startH = Math.min(20, Math.max(8, Number.isFinite(hRaw) ? hRaw : 9));
+    const dur = Math.max(1, Math.min(12, Number(o.duration_hours || 1)));
+    for (let offset = 0; offset < dur; offset++) {
+      const slotH = startH + offset;
+      if (byDayHour[o.scheduled_date][slotH]) {
+        byDayHour[o.scheduled_date][slotH].push({ order: o, isCont: offset > 0 });
+      }
+    }
   }
 
   container.innerHTML = `
@@ -521,7 +535,7 @@ function renderWeekCalendar(orders, startIso, endIso) {
     </div>
     <div class="week-legend">
       <span><span class="week-free-tag">+ Vaba</span> = vaba aken (kliki uue auto lisamiseks)</span>
-      <span><strong style="color:var(--primary);">■</strong> = broneeritud / töös</span>
+      <span><strong style="color:var(--primary);">■</strong> = broneeritud / töös (mitmetunnised tööd hõivavad järjest mitu tundi)</span>
     </div>
     <div class="week-grid">
       ${days
@@ -536,14 +550,23 @@ function renderWeekCalendar(orders, startIso, endIso) {
               ${hours
                 .map((h) => {
                   const hh = `${String(h).padStart(2, "0")}:00`;
-                  const items = byDayHour[d][h];
-                  if (items.length) {
-                    return items
-                      .map(
-                        (o) => `
+                  const entries = byDayHour[d][h];
+                  if (entries.length) {
+                    return entries
+                      .map(({ order: o, isCont }) => {
+                        if (isCont) {
+                          return `
+                            <div class="week-slot week-slot-cont status-${esc(o.status)}" data-open-order="${o.id}" title="${esc(o.plate)} (jätkub)">
+                              <div style="display:flex;justify-content:space-between;gap:4px;">
+                                <span>↳ ${hh}</span>
+                                <strong>${esc(o.plate)}</strong>
+                              </div>
+                            </div>`;
+                        }
+                        return `
                         <div class="week-slot status-${esc(o.status)}" data-open-order="${o.id}" title="${esc(o.complaint || o.make_model || "")}">
                           <div style="display:flex;justify-content:space-between;gap:4px;">
-                            <strong>${esc(o.scheduled_time)}</strong>
+                            <strong>${esc(formatTimeRange(o.scheduled_time, o.duration_hours))}</strong>
                             ${
                               o.status === "paused"
                                 ? `<span style="color:#d8b4fe;font-weight:700;">⏸️ Pausil</span>`
@@ -554,8 +577,8 @@ function renderWeekCalendar(orders, startIso, endIso) {
                           </div>
                           <div style="font-weight:800;margin-top:1px;">${esc(o.plate)}</div>
                           <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(o.make_model || "Auto")}</div>
-                        </div>`
-                      )
+                        </div>`;
+                      })
                       .join("");
                   }
                   return `<button type="button" class="week-free-slot" data-book-date="${d}" data-book-time="${hh}" title="Lisa auto ${esc(fmtDate(d))} kell ${hh}">
@@ -691,7 +714,7 @@ function renderOrdersList(orders) {
           </div>
 
           <div class="card-meta">
-            <span>📅 ${esc(fmtDate(o.scheduled_date))} ${esc(o.scheduled_time)}</span>
+            <span>📅 ${esc(fmtDate(o.scheduled_date))} ${esc(formatTimeRange(o.scheduled_time, o.duration_hours))}</span>
             <span class="pill pill-${esc(o.master_role)}">${esc(roleLabel(o.master_role))}</span>
             ${o.mileage ? `<span>🛣️ ${Number(o.mileage).toLocaleString("et-EE")} km</span>` : ""}
           </div>
@@ -852,10 +875,20 @@ async function openOrderDetail(orderId) {
           <span>Kuupäev</span>
           <input type="date" name="scheduled_date" class="input" value="${esc(o.scheduled_date)}" />
         </label>
-        <label class="field">
-          <span>Kellaaeg</span>
-          <input type="time" name="scheduled_time" class="input" value="${esc(o.scheduled_time)}" />
-        </label>
+        <div class="form-row" style="gap:6px;">
+          <label class="field">
+            <span>Kellaaeg</span>
+            <input type="time" name="scheduled_time" class="input" value="${esc(o.scheduled_time)}" />
+          </label>
+          <label class="field">
+            <span>Kestus</span>
+            <select name="duration_hours" class="input">
+              ${[1, 2, 3, 4, 5, 6, 8]
+                .map((h) => `<option value="${h}" ${Number(o.duration_hours || 1) === h ? "selected" : ""}>${h === 1 ? "1 tund" : `${h} tundi`}</option>`)
+                .join("")}
+            </select>
+          </label>
+        </div>
       </div>
       <div class="form-row">
         <label class="field">
@@ -1397,7 +1430,9 @@ async function loadBusySlotsForNewOrder() {
   if (!box) return;
   const dateStr = $("#newOrderDate").value || state.today;
   const selectedTime = $("#newOrderTime").value || "09:00";
-  const selectedMin = timeToMin(selectedTime);
+  const selectedStart = timeToMin(selectedTime);
+  const selectedDur = Math.max(1, Number($("#newOrderDuration")?.value || 1));
+  const selectedEnd = selectedStart + selectedDur * 60;
 
   const list = await api(`/api/orders?date=${encodeURIComponent(dateStr)}`);
   if (!list.length) {
@@ -1405,17 +1440,22 @@ async function loadBusySlotsForNewOrder() {
     return;
   }
 
-  const hasConflict = list.some((o) => Math.abs(timeToMin(o.scheduled_time) - selectedMin) < 45);
+  const overlaps = (o) => {
+    const oStart = timeToMin(o.scheduled_time);
+    const oEnd = oStart + Math.max(1, Number(o.duration_hours || 1)) * 60;
+    return selectedStart < oEnd && oStart < selectedEnd;
+  };
+  const hasConflict = list.some(overlaps);
   box.innerHTML = `
     <div>
       <strong>📅 ${esc(fmtDate(dateStr))} broneeritud ajad (${list.length}):</strong>
-      ${hasConflict ? `<span style="color:#fca5a5;margin-left:6px;">⚠️ Valitud aeg on väga lähedal olemasolevale!</span>` : ""}
+      ${hasConflict ? `<span style="color:#fca5a5;margin-left:6px;">⚠️ Valitud ajavahemik kattub olemasoleva broneeringuga!</span>` : ""}
     </div>
     <div class="busy-chips">
       ${list
         .map((o) => {
-          const isNear = Math.abs(timeToMin(o.scheduled_time) - selectedMin) < 45;
-          return `<span class="busy-chip ${isNear ? "conflict" : ""}">${esc(o.scheduled_time)} • ${esc(o.plate)} (${esc(roleLabel(o.master_role))})</span>`;
+          const isConflict = overlaps(o);
+          return `<span class="busy-chip ${isConflict ? "conflict" : ""}">${esc(formatTimeRange(o.scheduled_time, o.duration_hours))} • ${esc(o.plate)} (${esc(roleLabel(o.master_role))})</span>`;
         })
         .join("")}
     </div>
@@ -1657,6 +1697,10 @@ function bindEvents() {
   });
 
   $("#newOrderTime").addEventListener("change", () => {
+    loadBusySlotsForNewOrder();
+  });
+
+  $("#newOrderDuration").addEventListener("change", () => {
     loadBusySlotsForNewOrder();
   });
 

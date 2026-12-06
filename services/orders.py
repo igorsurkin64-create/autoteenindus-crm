@@ -101,6 +101,7 @@ def _order_fields(data: Mapping[str, Any], current: Mapping[str, Any] | None = N
     fields = {
         "scheduled_date": val.iso_date(pick("scheduled_date", ""), "Kuupäev"),
         "scheduled_time": val.hhmm(pick("scheduled_time", "09:00"), "Kellaaeg"),
+        "duration_hours": val.integer(pick("duration_hours", 1) or 1, "Kestus (tunnid)", min_value=1, max_value=12, required=True),
         "master_role": role,
         "shift_type": role,  # legacy column, always mirrors the master
         "status": val.choice(pick("status", "scheduled"), ORDER_STATUSES, "Staatus"),
@@ -137,13 +138,14 @@ def create_order(conn: sqlite3.Connection, data: Mapping[str, Any]) -> dict[str,
         raise val.ValidationError(f"Töid võib korraga lisada kuni {MAX_WORKS_ON_CREATE}")
 
     cursor = conn.execute(
-        """INSERT INTO orders (vehicle_id, scheduled_date, scheduled_time, shift_type, master_role,
+        """INSERT INTO orders (vehicle_id, scheduled_date, scheduled_time, duration_hours, shift_type, master_role,
                                status, mileage, complaint, notes)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             vehicle_id,
             fields["scheduled_date"],
             fields["scheduled_time"],
+            fields["duration_hours"],
             fields["shift_type"],
             fields["master_role"],
             fields["status"],

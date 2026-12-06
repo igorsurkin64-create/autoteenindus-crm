@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261206c" />
+  <link rel="stylesheet" href="styles.css?v=20261206d" />
 </head>
 <body>
   <header class="topbar">
@@ -280,13 +280,27 @@
           </label>
         </div>
         <div id="newOrderDayBusy" class="busy-slots-box"></div>
-        <label class="field">
-          <span>Teostaja (vahetus)</span>
-          <select name="master_role" id="newOrderMaster" class="input">
-            <option value="worker">Töötaja (hommik / päev)</option>
-            <option value="owner">Omanik (õhtu / asendus)</option>
-          </select>
-        </label>
+        <div class="form-row">
+          <label class="field">
+            <span>Teostaja</span>
+            <select name="master_role" id="newOrderMaster" class="input">
+              <option value="worker">Töötaja</option>
+              <option value="owner">Omanik</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Planeeritud kestus</span>
+            <select name="duration_hours" id="newOrderDuration" class="input">
+              <option value="1">1 tund</option>
+              <option value="2">2 tundi</option>
+              <option value="3">3 tundi</option>
+              <option value="4">4 tundi</option>
+              <option value="5">5 tundi</option>
+              <option value="6">6 tundi</option>
+              <option value="8">Kogu päev (8 t)</option>
+            </select>
+          </label>
+        </div>
         <label class="field">
           <span>Kiired standardtööd (kliki lisamiseks)</span>
           <div class="chips-row" id="newOrderQuickWorks"></div>
@@ -537,7 +551,7 @@
   </div>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="demo-store.js?v=20261206"></script>
-  <script src="app.js?v=20261206c"></script>
+  <script src="demo-store.js?v=20261206d"></script>
+  <script src="app.js?v=20261206d"></script>
 </body>
 </html>
